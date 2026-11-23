@@ -1,9 +1,12 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import app as web_app
+import runtime_config
 from security import LIMITER, RateRule
 
 
@@ -207,6 +210,52 @@ class HardeningTests(unittest.TestCase):
         with web_app._connection() as conn:
             count = conn.execute("SELECT COUNT(*) FROM scans").fetchone()[0]
         self.assertEqual(count, 1)
+
+
+class SecretKeyResolutionTests(unittest.TestCase):
+    """A hosted instance must boot with or without FLASK_SECRET_KEY."""
+
+    def _environment(self, **overrides):
+        values = {
+            "PHISHGUARD_ENV": "production",
+            "PHISHGUARD_ALLOWED_ORIGINS": "https://example.test",
+        }
+        values.update(overrides)
+        return mock.patch.dict(os.environ, values, clear=False)
+
+    def test_production_without_a_key_persists_one_in_the_data_directory(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self._environment(PHISHGUARD_DATA_DIR=temp_dir):
+                os.environ.pop("FLASK_SECRET_KEY", None)
+                first = runtime_config.load_settings()
+                second = runtime_config.load_settings()
+
+            self.assertEqual(first.secret_key_source, "file")
+            self.assertTrue(first.secret_key_is_ephemeral)
+            self.assertEqual(first.secret_key, second.secret_key)
+            self.assertGreaterEqual(len(first.secret_key), 32)
+            self.assertTrue(
+                (Path(temp_dir) / runtime_config.SECRET_KEY_FILENAME).exists()
+            )
+
+    def test_environment_key_wins_over_the_persisted_file(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self._environment(
+                PHISHGUARD_DATA_DIR=temp_dir, FLASK_SECRET_KEY="k" * 40
+            ):
+                settings = runtime_config.load_settings()
+
+        self.assertEqual(settings.secret_key_source, "environment")
+        self.assertFalse(settings.secret_key_is_ephemeral)
+        self.assertEqual(settings.secret_key, "k" * 40)
+
+    def test_short_secret_key_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with self._environment(
+                PHISHGUARD_DATA_DIR=temp_dir, FLASK_SECRET_KEY="too-short"
+            ):
+                with self.assertRaises(runtime_config.ConfigurationError):
+                    runtime_config.load_settings()
 
 
 class RateLimiterUnitTests(unittest.TestCase):

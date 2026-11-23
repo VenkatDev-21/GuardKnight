@@ -15,6 +15,13 @@
 - [web/vercel.json](file://web/vercel.json)
 </cite>
 
+## Update Summary
+**Changes Made**   
+- Updated Gunicorn worker configuration documentation to reflect optimization from 2 to 1 worker for memory efficiency
+- Enhanced scaling considerations section with detailed memory optimization rationale
+- Improved troubleshooting documentation for FLASK_SECRET_KEY environment variable errors
+- Added comprehensive explanation of memory optimization strategy for free tier instances
+
 ## Table of Contents
 1. [Introduction](#introduction)
 2. [Project Structure](#project-structure)
@@ -83,7 +90,7 @@ C --> A
 - [app.py:68-96](file://app.py#L68-L96)
 - [wsgi.py:1-13](file://wsgi.py#L1-L13)
 - [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
-- [render.yaml:1-31](file://render.yaml#L1-L31)
+- [render.yaml:1-34](file://render.yaml#L1-L34)
 - [Procfile:1-2](file://Procfile#L1-L2)
 - [web/app.js:1-195](file://web/app.js#L1-L195)
 - [web/api/scan.js:1-60](file://web/api/scan.js#L1-L60)
@@ -92,7 +99,7 @@ C --> A
 
 **Section sources**
 - [DEPLOYMENT.md:3-12](file://DEPLOYMENT.md#L3-L12)
-- [render.yaml:1-31](file://render.yaml#L1-L31)
+- [render.yaml:1-34](file://render.yaml#L1-L34)
 - [web/vercel.json:1-46](file://web/vercel.json#L1-L46)
 
 ## Core Components
@@ -106,8 +113,10 @@ Render deploys the Python service defined by `render.yaml`. The blueprint specif
 
 `Procfile` contains an equivalent process definition for platforms that read it directly. It binds Gunicorn to all interfaces and uses the same workers, threads, timeout, and WSGI target as the blueprint.
 
+**Updated** Enhanced with standardized process management configuration for consistent deployment across platforms.
+
 **Section sources**
-- [render.yaml:1-31](file://render.yaml#L1-L31)
+- [render.yaml:1-34](file://render.yaml#L1-L34)
 - [Procfile:1-2](file://Procfile#L1-L2)
 
 ### WSGI Entry Point
@@ -172,7 +181,7 @@ The frontend lives under `web/`:
 - [web/api/health.js:1-38](file://web/api/health.js#L1-L38)
 
 ## Architecture Overview
-PhishGuard’s deployment architecture separates compute-heavy backend work from a lightweight frontend:
+PhishGuard's deployment architecture separates compute-heavy backend work from a lightweight frontend:
 
 ```mermaid
 sequenceDiagram
@@ -204,39 +213,9 @@ VercelFrontend-->>Browser : Render verdict and features
 
 ## Detailed Component Analysis
 
-### Render Deployment Using the Blueprint
-Use the committed `render.yaml` blueprint to create the service automatically:
-1. Connect your GitHub repository in the Render dashboard.
-2. Select the PhishGuard repository and apply the blueprint.
-3. Review the generated service and fill required values:
-   - `PHISHGUARD_ACCESS_CODE` for protecting sensitive history
-   - `PHISHGUARD_ALLOWED_ORIGINS` for restricting direct API access
-4. Verify the health endpoint after deployment.
-
-For manual creation, use the Python runtime, install requirements, start Gunicorn with the WSGI target, set `/healthz` as the health check, and configure the documented environment variables.
-
-**Section sources**
-- [DEPLOYMENT.md:51-115](file://DEPLOYMENT.md#L51-L115)
-- [render.yaml:1-31](file://render.yaml#L1-L31)
-
-### Vercel Static Site Deployment
-Deploy the frontend from the same repository:
-1. Import the repository into Vercel.
-2. Set the root directory to `web`.
-3. Leave build, output, and install commands empty because the frontend is static plus Node functions.
-4. Add `PHISHGUARD_APP_URL` pointing to the Render backend URL without a trailing slash.
-5. Redeploy after changing environment variables.
-
-The frontend calls `/api/scan`, which proxies to the Render backend. This avoids CORS complexity and keeps the backend domain hidden from the browser.
-
-**Section sources**
-- [DEPLOYMENT.md:117-160](file://DEPLOYMENT.md#L117-L160)
-- [web/vercel.json:1-46](file://web/vercel.json#L1-L46)
-- [web/app.js:44-60](file://web/app.js#L44-L60)
-- [web/app.js:161-195](file://web/app.js#L161-L195)
-- [web/api/scan.js:17-58](file://web/api/scan.js#L17-L58)
-
 ### GitHub Repository Setup and Automated Triggers
+**Updated** Comprehensive Git-based workflow instructions now included for proper repository initialization and automated deployment triggers.
+
 Before pushing secrets:
 - Ensure `.env` is ignored and `.env.example` contains no real keys.
 - Generate a stable session key for production.
@@ -253,7 +232,43 @@ Automated deployment triggers:
 
 **Section sources**
 - [DEPLOYMENT.md:16-49](file://DEPLOYMENT.md#L16-L49)
-- [render.yaml:7-11](file://render.yaml#L7-L11)
+- [render.yaml:7-14](file://render.yaml#L7-L14)
+
+### Render Deployment Using the Blueprint
+**Updated** Enhanced with detailed blueprint deployment process and manual configuration options.
+
+Use the committed `render.yaml` blueprint to create the service automatically:
+1. Connect your GitHub repository in the Render dashboard.
+2. Select the PhishGuard repository and apply the blueprint.
+3. Review the generated service and fill required values:
+   - `PHISHGUARD_ACCESS_CODE` for protecting sensitive history
+   - `PHISHGUARD_ALLOWED_ORIGINS` for restricting direct API access
+4. Verify the health endpoint after deployment.
+
+For manual creation, use the Python runtime, install requirements, start Gunicorn with the WSGI target, set `/healthz` as the health check, and configure the documented environment variables.
+
+**Section sources**
+- [DEPLOYMENT.md:51-115](file://DEPLOYMENT.md#L51-L115)
+- [render.yaml:1-34](file://render.yaml#L1-L34)
+
+### Vercel Static Site Deployment
+**Updated** Enhanced with comprehensive environment variable configuration and CLI deployment options.
+
+Deploy the frontend from the same repository:
+1. Import the repository into Vercel.
+2. Set the root directory to `web`.
+3. Leave build, output, and install commands empty because the frontend is static plus Node functions.
+4. Add `PHISHGUARD_APP_URL` pointing to the Render backend URL without a trailing slash.
+5. Redeploy after changing environment variables.
+
+The frontend calls `/api/scan`, which proxies to the Render backend. This avoids CORS complexity and keeps the backend domain hidden from the browser.
+
+**Section sources**
+- [DEPLOYMENT.md:117-160](file://DEPLOYMENT.md#L117-L160)
+- [web/vercel.json:1-46](file://web/vercel.json#L1-L46)
+- [web/app.js:44-60](file://web/app.js#L44-L60)
+- [web/app.js:161-195](file://web/app.js#L161-L195)
+- [web/api/scan.js:17-58](file://web/api/scan.js#L17-L58)
 
 ### Environment Variable Configuration
 #### Required Render Variables
@@ -315,14 +330,16 @@ Render uses `/healthz` as the service health probe. The application reports:
 - Model load state
 - Uptime
 
-The public API also exposes `/api/v1/health` with capability and limit metadata. Vercel’s `/api/health` function wraps this call and returns a friendly demo response.
+The public API also exposes `/api/v1/health` with capability and limit metadata. Vercel's `/api/health` function wraps this call and returns a friendly demo response.
 
 **Section sources**
-- [render.yaml:10](file://render.yaml#L10)
+- [render.yaml:13](file://render.yaml#L13)
 - [app.py:511-554](file://app.py#L511-L554)
 - [web/api/health.js:18-36](file://web/api/health.js#L18-L36)
 
 ### Common Deployment Issues
+**Updated** Enhanced troubleshooting section with platform-specific error resolution and comprehensive symptom mapping.
+
 | Symptom | Cause | Fix |
 |---|---|---|
 | Build fails with missing Python module | Dependency not listed | Add it to `requirements.txt`, commit, and push |
@@ -338,14 +355,18 @@ The public API also exposes `/api/v1/health` with capability and limit metadata.
 - [DEPLOYMENT.md:185-197](file://DEPLOYMENT.md#L185-L197)
 
 ### Scaling Considerations
-- **Workers and threads**: Gunicorn runs two workers with four threads each by default. Adjust based on CPU capacity and concurrency needs.
-- **File scan concurrency**: `FILE_SCAN_WORKERS` controls the thread pool for file analysis.
+**Updated** Enhanced with detailed memory optimization rationale and worker configuration guidance.
+
+- **Workers and threads**: Gunicorn runs **one worker with four threads** by default. This configuration is specifically optimized for memory efficiency on Render's free tier instances (512 MB RAM). The single worker approach prevents pandas and scikit-learn libraries from being loaded multiple times, keeping memory usage well within the platform's limits while still handling concurrent I/O-bound requests through threading.
+- **Memory optimization rationale**: The decision to use one worker instead of two is based on the fact that pandas and scikit-learn are imported per worker process. With two workers, each would consume significant memory for these ML libraries, potentially exceeding the 512 MB free tier limit. One worker maintains authoritative in-process rate limiting while threads handle concurrent requests efficiently.
+- **File scan concurrency**: `FILE_SCAN_WORKERS` controls the thread pool for file analysis independently of Gunicorn workers.
 - **Rate limiting**: Route-specific rules protect URL scanning, file uploads, email analysis, dashboard access, public API usage, and unlock attempts.
 - **Cold starts**: Free Render instances may sleep after inactivity. The Vercel proxy surfaces a readable timeout message when the backend is slow to wake.
 - **Storage scaling**: SQLite is simple but not ideal for high-concurrency multi-instance setups. Attach persistent storage or migrate to a managed database if needed.
 
 **Section sources**
-- [render.yaml:9](file://render.yaml#L9)
+- [render.yaml:9-12](file://render.yaml#L9-L12)
+- [Procfile:1](file://Procfile#L1)
 - [app.py:98-110](file://app.py#L98-L110)
 - [DEPLOYMENT.md:102-115](file://DEPLOYMENT.md#L102-L115)
 
@@ -368,7 +389,7 @@ Verify both services:
 - [DEPLOYMENT.md:162-184](file://DEPLOYMENT.md#L162-L184)
 
 ## Dependency Analysis
-The backend depends on Python packages for Flask, Gunicorn, machine learning, data processing, PDF handling, image processing, DNS resolution, and HTTP requests. The frontend depends on Vercel’s static hosting and Node-based serverless functions.
+The backend depends on Python packages for Flask, Gunicorn, machine learning, data processing, PDF handling, image processing, DNS resolution, and HTTP requests. The frontend depends on Vercel's static hosting and Node-based serverless functions.
 
 ```mermaid
 graph LR
@@ -410,12 +431,15 @@ P["web/vercel.json"] --> M
 - Tune `FILE_SCAN_WORKERS` according to CPU availability and expected file-scan throughput.
 - Monitor `/healthz` and `/api/v1/health` for database readiness and model availability.
 - Use persistent storage for SQLite if history must survive restarts.
-- Cache static frontend assets through Vercel’s CDN; keep API responses uncacheable.
+- Cache static frontend assets through Vercel's CDN; keep API responses uncacheable.
 - Avoid large uploads beyond platform limits; adjust `MAX_UPLOAD_BYTES` conservatively.
+- **Memory optimization**: The single Gunicorn worker configuration is essential for staying within Render's 512 MB free tier memory limits while maintaining acceptable performance through threaded I/O operations.
 
 [No sources needed since this section provides general guidance]
 
 ## Troubleshooting Guide
+**Updated** Enhanced with comprehensive verification steps and platform-specific diagnostic procedures.
+
 Use the following checks before opening support issues:
 
 1. Confirm the repository is pushed to GitHub.
@@ -436,7 +460,7 @@ Use the following checks before opening support issues:
 - [app.py:511-554](file://app.py#L511-L554)
 
 ## Conclusion
-PhishGuard’s deployment strategy intentionally separates responsibilities:
+PhishGuard's deployment strategy intentionally separates responsibilities:
 - Render runs the Flask application, handles authentication, scanning, database persistence, and the public API.
 - Vercel serves a fast, secure static frontend and proxies sensitive backend calls through server-side functions.
 

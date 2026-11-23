@@ -29,7 +29,7 @@ liability.
 
 | Control | Implementation |
 |---|---|
-| Session integrity | `FLASK_SECRET_KEY` is mandatory outside development and must be at least 16 characters, so CSRF tokens and sessions survive restarts and multiple gunicorn workers. |
+| Session integrity | `FLASK_SECRET_KEY` signs sessions and CSRF tokens. When it is absent outside development, the app generates one once and persists it at `<data dir>/.session-key` (mode `0600`), so every worker reads the same key instead of diverging. Values shorter than 16 characters are rejected and a non-writable data directory fails loudly. |
 | CSRF | Session-bound token compared with `secrets.compare_digest` on every form POST (`/email`, `/files`, `/unlock`, `/lock`). Missing or wrong tokens return `400`. |
 | Response headers | Strict CSP (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`, restrictive `Permissions-Policy`, and HSTS when the request is HTTPS. |
 | Cookies | HttpOnly and SameSite=Lax by default; `Secure` is added when `PHISHGUARD_ENV=production`. |
@@ -48,7 +48,8 @@ liability.
 1. **Set `PHISHGUARD_ACCESS_CODE`** on any public instance. Without it, every saved scan is
    readable by anyone who finds the URL.
 2. **Keep `FLASK_SECRET_KEY` stable** in the platform's environment variables, never in the
-   repository.
+   repository. Without it the persisted fallback key is lost whenever the data directory is
+   replaced (every redeploy on an ephemeral filesystem), which invalidates open sessions.
 3. **Rotate vendor keys** that were ever pasted into a tracked file, chat, or screenshot.
 4. **Pin CORS** with `PHISHGUARD_ALLOWED_ORIGINS=https://your-front-end` once the Vercel
    domain is known.

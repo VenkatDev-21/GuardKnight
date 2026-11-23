@@ -20,7 +20,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
 from feature_extraction import extract_features
-from runtime_config import PROJECT_DIR, SETTINGS
+from runtime_config import PROJECT_DIR, SECRET_KEY_FILENAME, SETTINGS
 from security import (
     LIMITER,
     RateRule,
@@ -1321,10 +1321,17 @@ def handle_server_error(error):
 
 model = joblib.load(PROJECT_DIR / "models" / "phishing_model.pkl")
 
-if SETTINGS.secret_key_is_ephemeral:
+if SETTINGS.secret_key_source == "ephemeral":
     app.logger.warning(
         "FLASK_SECRET_KEY is not set; using a temporary key for local "
         "development. Sessions reset whenever the process restarts."
+    )
+elif SETTINGS.secret_key_source == "file":
+    app.logger.warning(
+        "FLASK_SECRET_KEY is not set; using the signing key persisted at %s. "
+        "Sessions survive process restarts but reset whenever that directory "
+        "is replaced. Set FLASK_SECRET_KEY to keep them stable across deploys.",
+        SETTINGS.data_dir / SECRET_KEY_FILENAME,
     )
 if SETTINGS.access_gate_enabled:
     app.logger.info("Saved scan history is protected by an access code.")

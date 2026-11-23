@@ -28,6 +28,7 @@ LOCAL_MAX_UPLOAD_BYTES = 5 * 1024**3
 HOSTED_MAX_UPLOAD_BYTES = 100 * 1024**2
 DEFAULT_EMAIL_REQUEST_BYTES = 64 * 1024 * 1024
 MINIMUM_SECRET_LENGTH = 16
+SECRET_KEY_FILENAME = ".session-key"
 
 
 class ConfigurationError(RuntimeError):
@@ -86,10 +87,16 @@ def _data_directory() -> Path:
     return PROJECT_DIR
 
 
-def _secret_key(environment: str) -> tuple[str, bool]:
+def _secret_key(environment: str, data_dir: Path) -> tuple[str, str]:
+    """Resolve the signing key and report where it came from.
+
+    ``environment`` -- operator-provided ``FLASK_SECRET_KEY`` (recommended)
+    ``file``        -- generated once and persisted inside the data directory
+    ``ephemeral``   -- generated per process, local development only
+    """
     configured = os.environ.get("FLASK_SECRET_KEY", "").strip()
     if len(configured) >= MINIMUM_SECRET_LENGTH:
-        return configured, False
+        return configured, "environment"
     if configured:
         raise ConfigurationError(
             "FLASK_SECRET_KEY is too short. Use at least "
@@ -97,14 +104,54 @@ def _secret_key(environment: str) -> tuple[str, bool]:
             "`python -c \"import secrets; print(secrets.token_hex(32))\"`."
         )
     if environment in DEVELOPMENT_ENVIRONMENTS:
-        return secrets.token_hex(32), True
-    raise ConfigurationError(
-        "FLASK_SECRET_KEY must be set before running PhishGuard outside local "
-        "development. Generate one with "
-        "`python -c \"import secrets; print(secrets.token_hex(32))\"` and add it "
-        "as an environment variable. Without a stable key, session cookies and "
-        "CSRF tokens break as soon as more than one worker or dyno is running."
-    )
+        return secrets.token_hex(32), "ephemeral"
+    return _persisted_secret_key(data_dir)
+
+
+def _persisted_secret_key(data_dir: Path) -> tuple[str, str]:
+    """Generate the key once and keep it beside the database.
+
+    Every worker reads the same file, so sessions and CSRF tokens stay valid
+    for the lifetime of the data directory instead of diverging per worker.
+    """
+    path = data_dir / SECRET_KEY_FILENAME
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        stored = _read_secret_key(path)
+        if stored:
+            return stored, "file"
+
+        key = secrets.token_hex(32)
+        try:
+            handle = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            # Another worker created the file between the check and the open.
+            stored = _read_secret_key(path)
+            if stored:
+                return stored, "file"
+            raise ConfigurationError(
+                f"{path} exists but does not contain a usable signing key. "
+                "Delete it or set FLASK_SECRET_KEY."
+            )
+        try:
+            os.write(handle, key.encode("utf-8"))
+        finally:
+            os.close(handle)
+        return key, "file"
+    except OSError as error:
+        raise ConfigurationError(
+            "FLASK_SECRET_KEY is not set and a signing key could not be written "
+            f"to {path} ({error}). Set FLASK_SECRET_KEY as an environment "
+            "variable on this service."
+        ) from error
+
+
+def _read_secret_key(path: Path) -> str:
+    try:
+        stored = path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+    return stored if len(stored) >= MINIMUM_SECRET_LENGTH else ""
 
 
 @dataclass(frozen=True)
@@ -115,7 +162,7 @@ class RuntimeSettings:
     is_production: bool
     behind_proxy: bool
     secret_key: str
-    secret_key_is_ephemeral: bool
+    secret_key_source: str
     data_dir: Path
     database_path: Path
     upload_dir: Path
@@ -133,6 +180,11 @@ class RuntimeSettings:
         return bool(self.access_code)
 
     @property
+    def secret_key_is_ephemeral(self) -> bool:
+        """True whenever the key was not supplied through the environment."""
+        return self.secret_key_source != "environment"
+
+    @property
     def public_api_enabled(self) -> bool:
         return True
 
@@ -141,7 +193,7 @@ def load_settings() -> RuntimeSettings:
     environment = _environment()
     is_production = environment not in DEVELOPMENT_ENVIRONMENTS
     data_dir = _data_directory()
-    secret_key, secret_key_is_ephemeral = _secret_key(environment)
+    secret_key, secret_key_source = _secret_key(environment, data_dir)
 
     default_upload = HOSTED_MAX_UPLOAD_BYTES if is_production else LOCAL_MAX_UPLOAD_BYTES
     max_upload_bytes = _integer("MAX_UPLOAD_BYTES", default_upload)
@@ -168,7 +220,7 @@ def load_settings() -> RuntimeSettings:
         is_production=is_production,
         behind_proxy=behind_proxy,
         secret_key=secret_key,
-        secret_key_is_ephemeral=secret_key_is_ephemeral,
+        secret_key_source=secret_key_source,
         data_dir=data_dir,
         database_path=data_dir / "phishguard.db",
         upload_dir=data_dir / "uploads",

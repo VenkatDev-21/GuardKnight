@@ -102,7 +102,7 @@ automatically). Nothing else needs to be edited to change a deployment.
 
 | Variable | Default (local) | Default (production) | Purpose |
 |---|---|---|---|
-| `FLASK_SECRET_KEY` | ephemeral random | **required** | Session + CSRF signing. Startup fails outside development if missing or shorter than 16 characters. |
+| `FLASK_SECRET_KEY` | ephemeral random | generated once into `PHISHGUARD_DATA_DIR/.session-key` | Session + CSRF signing. Setting it explicitly is recommended; when absent the app persists a generated key so every worker agrees instead of crash-looping. Values shorter than 16 characters are rejected. |
 | `PHISHGUARD_ENV` | `development` | `production` | Selects safe defaults and enables `Secure` cookies. |
 | `HOST` / `PORT` | `127.0.0.1` / `5000` | `0.0.0.0` / `$PORT` | Bind address. |
 | `PHISHGUARD_DATA_DIR` | project folder | `/tmp/phishguard` | Root for the SQLite DB and temporary uploads. Point at a mounted disk to keep history. |
@@ -194,8 +194,9 @@ CLAMSCAN_PATH="C:\Program Files\ClamAV\clamscan.exe"
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-60 tests cover the scanners, dashboard APIs, CSRF enforcement, security headers, the
-passcode gate, rate limiting, the public API contract, CORS preflight, and health probes.
+63 tests cover the scanners, dashboard APIs, CSRF enforcement, security headers, the
+passcode gate, rate limiting, the public API contract, CORS preflight, key resolution, and
+health probes.
 The limiter is bypassed while `TESTING` is set unless a test opts in with
 `RATE_LIMIT_IN_TESTS`, so suites stay fast and deterministic.
 
