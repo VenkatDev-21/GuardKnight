@@ -13,3 +13,11 @@ instance
 .env.*
 phishguard.db*
 *.log
+
+# Backend-only sources: the Vercel project builds from `web` only
+models
+tests
+templates
+static
+*.md
+.vscode

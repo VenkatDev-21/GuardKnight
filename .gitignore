@@ -8,7 +8,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
-.vscode/
 
 # Local SQLite data, uploads and runtime data directories
 phishguard.db
@@ -17,15 +16,18 @@ phishguard.db-*
 /data/
 /tmp/
 
-# Deployment tooling
+# Deployment tooling and local CLI state
 .vercel/
 web/.vercel/
+.vercel-tmp/
 web/node_modules/
 *.log
+
+# Agent/editor caches (Qoder regenerates its wiki locally)
+.qoder/
+.vscode/
 
 # Test and operating-system files
 .pytest_cache/
 .DS_Store
 Thumbs.db
-.vercel
-.env*
