@@ -17,10 +17,11 @@
 
 ## Update Summary
 **Changes Made**   
-- Updated Gunicorn worker configuration documentation to reflect optimization from 2 to 1 worker for memory efficiency
-- Enhanced scaling considerations section with detailed memory optimization rationale
-- Improved troubleshooting documentation for FLASK_SECRET_KEY environment variable errors
-- Added comprehensive explanation of memory optimization strategy for free tier instances
+- Updated FLASK_SECRET_KEY configuration section to reflect optional nature with automatic fallback
+- Enhanced environment variable documentation to include new persistence behavior
+- Added detailed explanation of secret key resolution logic and persistence mechanism
+- Updated troubleshooting section with new error scenarios related to secret key persistence
+- Revised deployment requirements to clarify when FLASK_SECRET_KEY is actually required
 
 ## Table of Contents
 1. [Introduction](#introduction)
@@ -65,31 +66,33 @@ B["WSGI entry<br/>wsgi.py"]
 C["Runtime config<br/>runtime_config.py"]
 D["SQLite database<br/>phishguard.db"]
 E["Uploads directory<br/>PHISHGUARD_DATA_DIR/uploads"]
+F[".session-key file<br/>Secret key persistence"]
 end
 subgraph "Vercel Frontend"
-F["Static site<br/>web/index.html + web/app.js"]
-G["API proxy function<br/>web/api/scan.js"]
-H["Health proxy function<br/>web/api/health.js"]
+G["Static site<br/>web/index.html + web/app.js"]
+H["API proxy function<br/>web/api/scan.js"]
+I["Health proxy function<br/>web/api/health.js"]
 end
-I["Render blueprint<br/>render.yaml"]
-J["Procfile<br/>Procfile"]
-K["Vercel config<br/>web/vercel.json"]
-F --> G
-G --> A
+J["Render blueprint<br/>render.yaml"]
+K["Procfile<br/>Procfile"]
+L["Vercel config<br/>web/vercel.json"]
+G --> H
 H --> A
+I --> A
 A --> D
 A --> E
+A --> F
 B --> A
-I --> A
-J --> B
-K --> F
+J --> A
+K --> B
+L --> G
 C --> A
 ```
 
 **Diagram sources**
 - [app.py:68-96](file://app.py#L68-L96)
 - [wsgi.py:1-13](file://wsgi.py#L1-L13)
-- [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
+- [runtime_config.py:90-154](file://runtime_config.py#L90-L154)
 - [render.yaml:1-34](file://render.yaml#L1-L34)
 - [Procfile:1-2](file://Procfile#L1-L2)
 - [web/app.js:1-195](file://web/app.js#L1-L195)
@@ -129,14 +132,19 @@ Render deploys the Python service defined by `render.yaml`. The blueprint specif
 `runtime_config.py` centralizes environment-driven settings:
 - Detects development versus production environments
 - Loads `.env` for local development
-- Requires a stable `FLASK_SECRET_KEY` in production
+- **Updated** Implements flexible secret key resolution with automatic fallback to persisted files
 - Resolves `PHISHGUARD_DATA_DIR`, database path, upload directory, port, host, access code, allowed origins, and feature flags
 - Enforces safe defaults for hosted deployments, such as smaller upload limits and stricter behavior
 
+**Updated** Secret Key Resolution Logic:
+- **Priority 1**: `FLASK_SECRET_KEY` environment variable (if ≥16 characters)
+- **Priority 2**: Persisted `.session-key` file in data directory (production)
+- **Priority 3**: Ephemeral key generation (development only)
+
 **Section sources**
 - [runtime_config.py:1-8](file://runtime_config.py#L1-L8)
-- [runtime_config.py:69-107](file://runtime_config.py#L69-L107)
-- [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
+- [runtime_config.py:90-154](file://runtime_config.py#L90-L154)
+- [runtime_config.py:192-237](file://runtime_config.py#L192-L237)
 
 ### Flask Application
 `app.py` defines the Flask application, routes, rate limiting, CSRF protection, SQLite schema initialization, URL classification, file scanning, email analysis, health endpoints, and API documentation. It reads configuration from `runtime_config.py` and applies security headers, session cookie policies, and request size limits.
@@ -190,9 +198,12 @@ participant VercelFrontend as "Vercel Static Site"
 participant ScanFunction as "Vercel Function /api/scan"
 participant RenderApp as "Render Flask App"
 participant Database as "SQLite Database"
+participant SecretFile as ".session-key File"
 Browser->>VercelFrontend : Load index.html and app.js
 VercelFrontend->>ScanFunction : GET /api/health
 ScanFunction->>RenderApp : GET /api/v1/health
+RenderApp->>Database : Check database status
+RenderApp->>SecretFile : Read persistent secret key
 RenderApp-->>ScanFunction : Health status
 ScanFunction-->>VercelFrontend : Demo health response
 VercelFrontend-->>Browser : Online status and backend link
@@ -210,6 +221,7 @@ VercelFrontend-->>Browser : Render verdict and features
 - [web/api/scan.js:17-58](file://web/api/scan.js#L17-L58)
 - [app.py:470-508](file://app.py#L470-L508)
 - [app.py:511-554](file://app.py#L511-L554)
+- [runtime_config.py:111-146](file://runtime_config.py#L111-L146)
 
 ## Detailed Component Analysis
 
@@ -218,7 +230,7 @@ VercelFrontend-->>Browser : Render verdict and features
 
 Before pushing secrets:
 - Ensure `.env` is ignored and `.env.example` contains no real keys.
-- Generate a stable session key for production.
+- Generate a stable session key for production (optional - system will auto-generate).
 - Rotate any accidentally committed API keys.
 
 Repository setup steps:
@@ -247,6 +259,11 @@ Use the committed `render.yaml` blueprint to create the service automatically:
 
 For manual creation, use the Python runtime, install requirements, start Gunicorn with the WSGI target, set `/healthz` as the health check, and configure the documented environment variables.
 
+**Updated** Secret Key Configuration:
+- `FLASK_SECRET_KEY` is now **optional** - the system will automatically generate and persist a secure key
+- If you want explicit control over the secret key, provide it via environment variable
+- Without `FLASK_SECRET_KEY`, the system creates `.session-key` file in `PHISHGUARD_DATA_DIR`
+
 **Section sources**
 - [DEPLOYMENT.md:51-115](file://DEPLOYMENT.md#L51-L115)
 - [render.yaml:1-34](file://render.yaml#L1-L34)
@@ -272,30 +289,34 @@ The frontend calls `/api/scan`, which proxies to the Render backend. This avoids
 
 ### Environment Variable Configuration
 #### Required Render Variables
-| Variable | Purpose |
-|---|---|
-| `PYTHON_VERSION` | Controls the Python runtime version |
-| `PHISHGUARD_ENV` | Sets production mode |
-| `FLASK_SECRET_KEY` | Stable secret for sessions and CSRF; must not change between restarts |
-| `PHISHGUARD_DATA_DIR` | Directory for SQLite and uploads; ephemeral on free instances unless attached |
-| `PHISHGUARD_ACCESS_CODE` | Optional passcode for protected history |
-| `PHISHGUARD_ALLOWED_ORIGINS` | Allowed origins for direct API access |
-| `MAX_UPLOAD_BYTES` | Upload size limit |
-| `FILE_SCAN_WORKERS` | Number of concurrent file scan threads |
-| `PHISHGUARD_RATE_LIMIT` | Enables or disables rate limiting |
+| Variable | Purpose | Required | Notes |
+|---|---|---|---|
+| `PYTHON_VERSION` | Controls the Python runtime version | No | Defaults to 3.13.7 in blueprint |
+| `PHISHGUARD_ENV` | Sets production mode | No | Auto-detected from platform |
+| `FLASK_SECRET_KEY` | Stable secret for sessions and CSRF | **Optional** | Auto-generated if omitted; must be ≥16 chars if provided |
+| `PHISHGUARD_DATA_DIR` | Directory for SQLite, uploads, and secret key file | Recommended | Required for persistence |
+| `PHISHGUARD_ACCESS_CODE` | Optional passcode for protected history | No | Strongly recommended for public instances |
+| `PHISHGUARD_ALLOWED_ORIGINS` | Allowed origins for direct API access | No | Restricts cross-origin requests |
+| `MAX_UPLOAD_BYTES` | Upload size limit | No | Defaults to 100 MiB in production |
+| `FILE_SCAN_WORKERS` | Number of concurrent file scan threads | No | Defaults to 2 |
+| `PHISHGUARD_RATE_LIMIT` | Enables or disables rate limiting | No | Defaults to enabled |
 
 #### Required Vercel Variables
-| Variable | Purpose |
-|---|---|
-| `PHISHGUARD_APP_URL` | Backend URL used by the proxy functions |
+| Variable | Purpose | Required |
+|---|---|---|
+| `PHISHGUARD_APP_URL` | Backend URL used by the proxy functions | Yes |
 
-The runtime configuration enforces a minimum secret length and refuses to run in production without a stable key.
+**Updated** Secret Key Behavior:
+- **With `FLASK_SECRET_KEY`**: Uses the provided key (must be ≥16 characters)
+- **Without `FLASK_SECRET_KEY`**: Generates and persists key in `<data_dir>/.session-key`
+- **Development**: Uses ephemeral key (not persisted)
+- **Production**: Falls back to persisted key file if environment variable is missing
 
 **Section sources**
 - [DEPLOYMENT.md:81-94](file://DEPLOYMENT.md#L81-L94)
 - [DEPLOYMENT.md:133-138](file://DEPLOYMENT.md#L133-L138)
-- [runtime_config.py:89-107](file://runtime_config.py#L89-L107)
-- [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
+- [runtime_config.py:90-154](file://runtime_config.py#L90-L154)
+- [runtime_config.py:192-237](file://runtime_config.py#L192-L237)
 
 ### Production Security Considerations
 #### Database Persistence
@@ -304,12 +325,18 @@ Free Render instances have an ephemeral filesystem. SQLite and uploaded files di
 - Attach a Render disk and set `PHISHGUARD_DATA_DIR` to the mounted path
 - Migrate to an external database (requires code changes)
 
-The application creates the database and upload directories under `PHISHGUARD_DATA_DIR`.
+The application creates the database, upload directories, and `.session-key` file under `PHISHGUARD_DATA_DIR`.
+
+**Updated** Secret Key Persistence:
+- The `.session-key` file is created with restrictive permissions (mode `0600`)
+- Located alongside the database in `PHISHGUARD_DATA_DIR`
+- Automatically generated on first run if not present
+- Shared across all worker processes for session consistency
 
 **Section sources**
 - [DEPLOYMENT.md:102-115](file://DEPLOYMENT.md#L102-L115)
-- [runtime_config.py:82-86](file://runtime_config.py#L82-L86)
-- [runtime_config.py:171-174](file://runtime_config.py#L171-L174)
+- [runtime_config.py:111-146](file://runtime_config.py#L111-L146)
+- [runtime_config.py:192-237](file://runtime_config.py#L192-L237)
 - [app.py:133-135](file://app.py#L133-L135)
 
 #### SSL/TLS Configuration
@@ -319,7 +346,7 @@ Both Render and Vercel provide HTTPS termination at the platform edge. The appli
 - Keep `SESSION_COOKIE_SECURE` enabled in production via runtime configuration
 
 **Section sources**
-- [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
+- [runtime_config.py:192-237](file://runtime_config.py#L192-L237)
 - [web/vercel.json:11-26](file://web/vercel.json#L11-L26)
 
 #### Monitoring and Health Checks
@@ -343,16 +370,19 @@ The public API also exposes `/api/v1/health` with capability and limit metadata.
 | Symptom | Cause | Fix |
 |---|---|---|
 | Build fails with missing Python module | Dependency not listed | Add it to `requirements.txt`, commit, and push |
-| Boot error about `FLASK_SECRET_KEY` | Production without a stable key | Set `FLASK_SECRET_KEY` on Render |
+| Boot error about `FLASK_SECRET_KEY` | Short or invalid key provided | Provide key ≥16 characters or omit to use auto-generation |
+| Secret key persistence errors | Data directory not writable | Set `PHISHGUARD_DATA_DIR` to writable location |
 | `/healthz` returns degraded or unhealthy | Database or model could not load | Check logs and verify `PHISHGUARD_DATA_DIR` |
 | Vercel shows missing backend URL | `PHISHGUARD_APP_URL` not set | Add it in Vercel environment variables and redeploy |
 | Vercel shows timeout warning | Render instance is asleep | Retry after the backend wakes |
-| Session or CSRF errors across workers | Secret key changed between restarts | Keep `FLASK_SECRET_KEY` fixed |
+| Session or CSRF errors across workers | Secret key changed between restarts | Keep `FLASK_SECRET_KEY` fixed or ensure persistent storage |
 | Uploads rejected near platform limit | Platform request body cap | Lower `MAX_UPLOAD_BYTES` |
 | History disappears after deploy | Ephemeral filesystem | Attach a disk and set `PHISHGUARD_DATA_DIR` |
+| `.session-key` permission errors | Data directory not accessible | Ensure proper file permissions on data directory |
 
 **Section sources**
 - [DEPLOYMENT.md:185-197](file://DEPLOYMENT.md#L185-L197)
+- [runtime_config.py:141-146](file://runtime_config.py#L141-L146)
 
 ### Scaling Considerations
 **Updated** Enhanced with detailed memory optimization rationale and worker configuration guidance.
@@ -383,6 +413,11 @@ Verify both services:
 - Public URL scan endpoint
 - Vercel health endpoint
 - Browser-based flows for URL scanning, security headers, access code gating, API docs, and file upload
+
+**Updated** Secret Key Verification:
+- Check that `.session-key` file exists in data directory (if using auto-generation)
+- Verify sessions work consistently across restarts
+- Confirm CSRF tokens remain valid
 
 **Section sources**
 - [DEPLOYMENT.md:198-205](file://DEPLOYMENT.md#L198-L205)
@@ -444,7 +479,10 @@ Use the following checks before opening support issues:
 
 1. Confirm the repository is pushed to GitHub.
 2. Confirm Render built successfully and `/healthz` reports healthy status.
-3. Confirm `FLASK_SECRET_KEY` is stable and present.
+3. **Updated** Verify secret key configuration:
+   - Check if `FLASK_SECRET_KEY` is set (optional)
+   - Verify `.session-key` file exists in data directory (if auto-generated)
+   - Ensure data directory is writable for key persistence
 4. Confirm `PHISHGUARD_DATA_DIR` points to writable storage if persistence is required.
 5. Confirm Vercel has `PHISHGUARD_APP_URL` set to the exact Render URL.
 6. Test the Vercel `/api/health` endpoint to see whether the frontend can reach the backend.
@@ -453,16 +491,28 @@ Use the following checks before opening support issues:
 9. Validate security headers on the Vercel frontend.
 10. If rolling back, prefer platform rollbacks before reverting commits.
 
+**Updated** Secret Key Troubleshooting:
+- **Error**: "FLASK_SECRET_KEY is too short" → Provide key with ≥16 characters or omit entirely
+- **Error**: "signing key could not be written" → Ensure `PHISHGUARD_DATA_DIR` is writable
+- **Issue**: Sessions expire between restarts → Use persistent storage or set fixed `FLASK_SECRET_KEY`
+- **Issue**: Multiple workers have different keys → Ensure single worker or persistent storage
+
 **Section sources**
 - [DEPLOYMENT.md:162-205](file://DEPLOYMENT.md#L162-L205)
 - [web/api/scan.js:17-58](file://web/api/scan.js#L17-L58)
 - [web/api/health.js:8-36](file://web/api/health.js#L8-L36)
 - [app.py:511-554](file://app.py#L511-L554)
+- [runtime_config.py:141-146](file://runtime_config.py#L141-L146)
 
 ## Conclusion
 PhishGuard's deployment strategy intentionally separates responsibilities:
 - Render runs the Flask application, handles authentication, scanning, database persistence, and the public API.
 - Vercel serves a fast, secure static frontend and proxies sensitive backend calls through server-side functions.
+
+**Updated** The enhanced secret key management system provides flexibility for different deployment scenarios:
+- **Explicit control**: Set `FLASK_SECRET_KEY` for predictable, operator-managed secrets
+- **Automatic operation**: Omit the variable for hands-off deployment with auto-generated keys
+- **Persistence**: Keys are stored securely in the data directory for session consistency across restarts
 
 This separation reduces cross-origin complexity, improves frontend performance, and keeps backend credentials out of the browser. With proper environment variables, persistent storage, and health monitoring, the system can operate reliably in production.
 
@@ -476,6 +526,11 @@ This separation reduces cross-origin complexity, improves frontend performance, 
 3. Use `.env` for local overrides; do not commit secrets.
 4. Access the original Flask UI at the local development port.
 
+**Updated** Local Development Secret Key Behavior:
+- Development mode uses ephemeral keys (not persisted)
+- Each restart generates a new random key
+- Suitable for testing but sessions won't persist across restarts
+
 **Section sources**
 - [requirements.txt:1-35](file://requirements.txt#L1-L35)
 - [runtime_config.py:1-21](file://runtime_config.py#L1-L21)
@@ -488,14 +543,42 @@ Start(["Application Start"]) --> ReadEnv["Read environment variables"]
 ReadEnv --> DetectEnv{"Production environment?"}
 DetectEnv --> |Yes| Production["Set production defaults"]
 DetectEnv --> |No| Development["Set development defaults"]
-Production --> SecretCheck{"FLASK_SECRET_KEY present and long enough?"}
+Production --> SecretCheck{"FLASK_SECRET_KEY present and ≥16 chars?"}
 Development --> SecretCheck
-SecretCheck --> |Yes| SettingsReady["Create RuntimeSettings"]
-SecretCheck --> |No| Error["Raise configuration error"]
+SecretCheck --> |Yes| EnvKey["Use environment key"]
+SecretCheck --> |No| DevMode{"Development mode?"}
+DevMode --> |Yes| Ephemeral["Generate ephemeral key"]
+DevMode --> |No| Persisted["Generate & persist key to .session-key"]
+EnvKey --> SettingsReady["Create RuntimeSettings"]
+Ephemeral --> SettingsReady
+Persisted --> SettingsReady
 SettingsReady --> End(["App Ready"])
-Error --> End
 ```
 
 **Diagram sources**
-- [runtime_config.py:69-107](file://runtime_config.py#L69-L107)
-- [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
+- [runtime_config.py:90-154](file://runtime_config.py#L90-L154)
+- [runtime_config.py:192-237](file://runtime_config.py#L192-L237)
+
+### Secret Key Resolution Flow
+```mermaid
+flowchart TD
+A["Start Secret Key Resolution"] --> B{"FLASK_SECRET_KEY env var set?"}
+B --> |Yes| C{"Length ≥ 16 characters?"}
+B --> |No| D{"Development environment?"}
+C --> |Yes| E["Return env key (source: 'environment')"]
+C --> |No| F["Raise ConfigurationError: key too short"]
+D --> |Yes| G["Generate ephemeral key (source: 'ephemeral')"]
+D --> |No| H["Attempt to read .session-key file"]
+H --> I{"File exists and valid?"}
+I --> |Yes| J["Return persisted key (source: 'file')"]
+I --> |No| K["Generate new key and write to .session-key"]
+K --> L["Return new persisted key (source: 'file')"]
+E --> M["Complete"]
+G --> M
+J --> M
+L --> M
+```
+
+**Diagram sources**
+- [runtime_config.py:90-154](file://runtime_config.py#L90-L154)
+- [runtime_config.py:111-146](file://runtime_config.py#L111-L146)

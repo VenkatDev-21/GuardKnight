@@ -8,7 +8,16 @@
 - [SECURITY.md](file://SECURITY.md)
 - [DEPLOYMENT.md](file://DEPLOYMENT.md)
 - [wsgi.py](file://wsgi.py)
+- [tests/test_production_hardening.py](file://tests/test_production_hardening.py)
 </cite>
+
+## Update Summary
+**Changes Made**
+- Updated secret key management section to document automatic fallback signing key persistence
+- Enhanced session integrity controls documentation with file-based key storage
+- Added detailed explanation of production hardening improvements
+- Updated diagrams to reflect the new key resolution flow
+- Expanded troubleshooting guidance for secret key issues
 
 ## Table of Contents
 1. [Introduction](#introduction)
@@ -17,25 +26,26 @@
 4. [Architecture Overview](#architecture-overview)
 5. [Detailed Component Analysis](#detailed-component-analysis)
 6. [Dependency Analysis](#dependency-analysis)
-7. [Performance Considerations](#performance-considerations)
+7. [Performance Considerations](#performance-considerances)
 8. [Troubleshooting Guide](#troubleshooting-guide)
 9. [Conclusion](#conclusion)
 10. [Appendices](#appendices)
 
 ## Introduction
-This document describes the security model for PhishGuard, focusing on implemented controls and the operational threat model. It explains how secrets are managed, how response headers protect browsers, how session cookies and CSRF tokens work, how rate limiting is implemented, how trusted proxies are configured, how robots.txt is sanitized, and how sensitive endpoints are gated by a shared access code. It also documents known limitations and provides secure deployment guidance for extending the application safely.
+This document describes the security model for PhishGuard, focusing on implemented controls and the operational threat model. It explains how secrets are managed through an enhanced system with automatic fallback signing key persistence, how response headers protect browsers, how session cookies and CSRF tokens work with improved integrity controls, how rate limiting is implemented, how trusted proxies are configured, how robots.txt is sanitized, and how sensitive endpoints are gated by a shared access code. It also documents known limitations and provides secure deployment guidance for extending the application safely.
 
-PhishGuard is an educational URL, file, and email triage tool. Its security model balances usability with defense against opportunistic abuse: scraping history, API hammering, oversized uploads, framing, content sniffing, cross-site request forgery, and accidental secret leakage.
+PhishGuard is an educational URL, file, and email triage tool. Its security model balances usability with defense against opportunistic abuse: scraping history, API hammering, oversized uploads, framing, content sniffing, cross-site request forgery, and accidental secret leakage. The enhanced secret key management system ensures session integrity across process restarts while maintaining flexibility for development environments.
 
 ## Project Structure
 The security-relevant parts of the repository are concentrated in a small set of modules:
 
 - `app.py` defines Flask routes, session-based CSRF handling, upload limits, scan persistence, and error surfaces.
 - `security.py` centralizes response headers, CORS, proxy trust, access gating, and the in-process sliding-window rate limiter.
-- `runtime_config.py` loads environment-driven configuration, including the mandatory stable secret key and production defaults.
+- `runtime_config.py` loads environment-driven configuration, including the mandatory stable secret key with automatic fallback persistence and production defaults.
 - `SECURITY.md` documents the threat model, controls, recommendations, and limitations.
 - `DEPLOYMENT.md` provides deployment steps and post-deploy verification.
 - `wsgi.py` exposes the WSGI entry point for production servers such as gunicorn.
+- `tests/test_production_hardening.py` validates the enhanced secret key management and production hardening behaviors.
 
 ```mermaid
 graph TB
@@ -46,6 +56,7 @@ FlaskApp --> SecurityLayer["Security Layer<br/>security.py"]
 FlaskApp --> RuntimeConfig["Runtime Configuration<br/>runtime_config.py"]
 FlaskApp --> Database["SQLite Database<br/>phishguard.db"]
 FlaskApp --> Uploads["Upload Directory<br/>uploads/"]
+RuntimeConfig --> SessionKey[".session-key file"]
 ```
 
 **Diagram sources**
@@ -53,6 +64,7 @@ FlaskApp --> Uploads["Upload Directory<br/>uploads/"]
 - [app.py:74-96](file://app.py#L74-L96)
 - [security.py:245-253](file://security.py#L245-L253)
 - [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
+- [runtime_config.py:111-146](file://runtime_config.py#L111-L146)
 
 **Section sources**
 - [app.py:74-96](file://app.py#L74-L96)
@@ -65,8 +77,8 @@ The security model is built around these core components:
 
 | Component | Responsibility | Key Implementation Location |
 |---|---|---|
-| Secret key management | Enforces a stable, minimum-length `FLASK_SECRET_KEY` outside development; marks ephemeral keys for local use. | [runtime_config.py:89-107](file://runtime_config.py#L89-L107), [runtime_config.py:140-188](file://runtime_config.py#L140-L188) |
-| Session cookies | HttpOnly, SameSite=Lax, Secure in production. | [app.py:92-94](file://app.py#L92-L94) |
+| Secret key management | Enforces a stable, minimum-length `FLASK_SECRET_KEY` outside development; automatically persists fallback keys in `.session-key` file with 0600 permissions. | [runtime_config.py:90-146](file://runtime_config.py#L90-L146), [runtime_config.py:140-188](file://runtime_config.py#L140-L188) |
+| Session cookies | HttpOnly, SameSite=Lax, Secure in production with enhanced integrity controls. | [app.py:92-94](file://app.py#L92-L94) |
 | CSRF protection | Session-bound token compared with timing-safe comparison on state-changing forms. | [app.py:254-264](file://app.py#L254-L264) |
 | Response headers | Strict CSP, nosniff, DENY framing, no-referrer, HSTS, restrictive permissions policy. | [security.py:33-55](file://security.py#L33-L55), [security.py:201-222](file://security.py#L201-L222) |
 | Access control gate | Shared passcode protects `/dashboard`, `/history`, `/authentication`, `/api/dashboard/*`. | [security.py:28-31](file://security.py#L28-L31), [security.py:138-155](file://security.py#L138-L155), [security.py:178-198](file://security.py#L178-L198) |
@@ -76,7 +88,7 @@ The security model is built around these core components:
 | Error surfaces | Branded 404/429/500 responses without stack traces. | [app.py:1260-1319](file://app.py#L1260-L1319) |
 
 **Section sources**
-- [runtime_config.py:89-107](file://runtime_config.py#L89-L107)
+- [runtime_config.py:90-146](file://runtime_config.py#L90-L146)
 - [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
 - [app.py:92-94](file://app.py#L92-L94)
 - [app.py:254-264](file://app.py#L254-L264)
@@ -90,7 +102,7 @@ The security model is built around these core components:
 - [app.py:1260-1319](file://app.py#L1260-L1319)
 
 ## Architecture Overview
-At runtime, every request passes through the WSGI entry point, then the Flask application, which applies security middleware before reaching route handlers. The security layer adds response headers, enforces the optional access gate, handles CORS preflight, and enables proxy trust. Routes enforce CSRF validation, input normalization, size limits, and rate limiting where appropriate. Scan results and metadata are persisted to SQLite.
+At runtime, every request passes through the WSGI entry point, then the Flask application, which applies security middleware before reaching route handlers. The enhanced secret key management system resolves the signing key from environment variables first, then falls back to a persisted file in the data directory, ensuring session integrity across process restarts. The security layer adds response headers, enforces the optional access gate, handles CORS preflight, and enables proxy trust. Routes enforce CSRF validation, input normalization, size limits, and rate limiting where appropriate. Scan results and metadata are persisted to SQLite.
 
 ```mermaid
 sequenceDiagram
@@ -98,11 +110,17 @@ participant Client as "Client"
 participant Proxy as "Trusted Proxy"
 participant WSGI as "wsgi.py"
 participant Flask as "app.py"
+participant Config as "runtime_config.py"
 participant Security as "security.py"
 participant DB as "SQLite"
+participant KeyFile as ".session-key"
 Client->>Proxy : HTTP Request
 Proxy->>WSGI : Forwarded Request
 WSGI->>Flask : Import app
+Flask->>Config : load_settings()
+Config->>Config : _secret_key()
+Config->>KeyFile : Read/Write .session-key (if needed)
+Config-->>Flask : secret_key + source
 Flask->>Security : configure_security()
 Security->>Flask : before_request hooks
 Flask->>Flask : Route handler logic
@@ -114,43 +132,52 @@ Security-->>Client : Response with security headers
 **Diagram sources**
 - [wsgi.py:10-12](file://wsgi.py#L10-L12)
 - [app.py:74-96](file://app.py#L74-L96)
+- [runtime_config.py:90-146](file://runtime_config.py#L90-L146)
 - [security.py:245-253](file://security.py#L245-L253)
 
 ## Detailed Component Analysis
 
-### Mandatory Stable Secret Key
-The application requires a stable `FLASK_SECRET_KEY` outside development. In development environments, an ephemeral key may be generated automatically, but this breaks sessions across process restarts and multiple workers. Production deployments must set a secret key with at least 16 characters.
+### Enhanced Secret Key Management with Automatic Fallback Persistence
+The application implements a sophisticated secret key management system that prioritizes operator-provided keys while providing robust fallback mechanisms. In development environments, ephemeral keys may be generated automatically, but production deployments automatically persist signing keys to ensure session integrity across process restarts and multiple workers.
 
-Key behaviors:
-- Rejects short secret keys with a clear configuration error.
-- Allows ephemeral keys only in development environments.
-- Raises a configuration error if no stable key is provided in production.
-- Logs a warning when an ephemeral key is used locally.
+Key resolution behavior:
+- **Environment priority**: Operator-provided `FLASK_SECRET_KEY` takes precedence if it meets the minimum length requirement (16 characters).
+- **Automatic fallback**: When no valid environment key exists in production, the system generates and persists a signing key in `<data_dir>/.session-key` with 0600 permissions.
+- **Worker consistency**: All workers read the same persisted key file, preventing session divergence across processes.
+- **Development safety**: Ephemeral keys are allowed only in development environments, with clear warnings logged.
+- **Validation enforcement**: Keys shorter than 16 characters are rejected with descriptive error messages.
 
 ```mermaid
 flowchart TD
 Start(["Application startup"]) --> CheckEnv["Check PHISHGUARD_ENV"]
 CheckEnv --> IsDev{"Development environment?"}
-IsDev --> |Yes| GenerateKey["Generate temporary FLASK_SECRET_KEY"]
-IsDev --> |No| RequireKey["Require FLASK_SECRET_KEY >= 16 characters"]
-GenerateKey --> LogWarning["Log ephemeral key warning"]
-RequireKey --> ValidKey{"Valid length?"}
-ValidKey --> |No| RaiseError["Raise ConfigurationError"]
-ValidKey --> |Yes| UseKey["Use configured secret key"]
-LogWarning --> Continue(["Continue startup"])
-UseKey --> Continue
-RaiseError --> Stop(["Stop deployment"])
+IsDev --> |Yes| GenerateEphemeral["Generate temporary FLASK_SECRET_KEY"]
+IsDev --> |No| CheckEnvKey["Check FLASK_SECRET_KEY"]
+CheckEnvKey --> HasValidKey{"Valid key (>=16 chars)?"}
+HasValidKey --> |Yes| UseEnvKey["Use environment key"]
+HasValidKey --> |No| PersistKey["Generate & persist .session-key"]
+PersistKey --> FileExists{"File exists?"}
+FileExists --> |Yes| ReadExisting["Read existing key"]
+FileExists --> |No| CreateNew["Create new key with 0600 perms"]
+GenerateEphemeral --> LogWarning["Log ephemeral key warning"]
+UseEnvKey --> Continue(["Continue startup"])
+ReadExisting --> Continue
+CreateNew --> Continue
+LogWarning --> Continue
 ```
 
 **Diagram sources**
-- [runtime_config.py:89-107](file://runtime_config.py#L89-L107)
+- [runtime_config.py:90-146](file://runtime_config.py#L90-L146)
 - [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
 - [app.py:1324-1328](file://app.py#L1324-L1328)
 
+**Updated** Enhanced with automatic fallback signing key persistence and improved production hardening
+
 **Section sources**
-- [runtime_config.py:89-107](file://runtime_config.py#L89-L107)
+- [runtime_config.py:90-146](file://runtime_config.py#L90-L146)
 - [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
 - [app.py:1324-1328](file://app.py#L1324-L1328)
+- [tests/test_production_hardening.py:216-259](file://tests/test_production_hardening.py#L216-L259)
 - [DEPLOYMENT.md:16-28](file://DEPLOYMENT.md#L16-L28)
 
 ### Strict Content Security Policy and Response Headers
@@ -327,9 +354,12 @@ The application explicitly acknowledges several limitations:
 | Per-process rate limiter | Multiple workers have independent budgets; restarts reset counters. | Add edge rate limiting behind a CDN or reverse proxy. |
 | Shared secret passcode system | No per-user authentication, lockout, or audit trail. | Treat it as a coarse access gate, not a full authentication system. |
 | Ephemeral SQLite storage | Free platform instances discard the database on restart. | Attach persistent storage or migrate to an external database. |
-| Heuristic scan results | URL model sees structure only; vendor “no detections” is not proof of safety. | Do not treat scanner output as definitive malware verdicts. |
+| Heuristic scan results | URL model sees structure only; vendor "no detections" is not proof of safety. | Do not treat scanner output as definitive malware verdicts. |
 | Trusted `X-Forwarded-For` | Spoofable if proxy trust is misconfigured. | Enable only behind a trusted proxy. |
 | Public scanners | Scanners remain unauthenticated by design. | Rely on rate limits, upload ceilings, and network controls. |
+| File-based session key | Persists in filesystem with 0600 permissions; requires secure data directory. | Ensure proper file permissions and backup strategy for `.session-key`. |
+
+**Updated** Added file-based session key limitation
 
 **Section sources**
 - [SECURITY.md:63-76](file://SECURITY.md#L63-L76)
@@ -347,6 +377,7 @@ App --> Security["security.py"]
 Security --> Headers["Response Headers"]
 Security --> AccessGate["Access Gate"]
 Security --> RateLimiter["Rate Limiter"]
+Config --> KeyFile[".session-key file"]
 App --> Routes["Flask Routes"]
 Routes --> DB["SQLite"]
 ```
@@ -355,6 +386,7 @@ Routes --> DB["SQLite"]
 - [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
 - [app.py:74-96](file://app.py#L74-L96)
 - [security.py:245-253](file://security.py#L245-L253)
+- [runtime_config.py:111-146](file://runtime_config.py#L111-L146)
 
 **Section sources**
 - [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
@@ -369,12 +401,14 @@ Security controls introduce measurable but intentional overhead:
 - Strict CSP and response headers add negligible CPU cost while significantly reducing attack surface.
 - SQLite writes are synchronous within request contexts; heavy dashboard queries can block workers if not carefully bounded.
 - File and email uploads stream data and compute hashes incrementally to avoid loading entire payloads into memory.
+- File-based session key reading adds minimal I/O overhead but ensures session consistency across workers.
 
 Recommendations:
 - Keep rate limits conservative for public instances.
 - Avoid disabling rate limiting in production.
 - Monitor worker utilization and database latency under load.
 - Use persistent storage only when necessary and implement retention policies externally.
+- Ensure the data directory containing `.session-key` is backed up as part of your disaster recovery plan.
 
 [No sources needed since this section provides general guidance]
 
@@ -384,22 +418,26 @@ Common security-related issues and their resolutions:
 | Symptom | Likely Cause | Resolution |
 |---|---|---|
 | Sessions reset across restarts | Ephemeral `FLASK_SECRET_KEY` generated in development. | Set a stable `FLASK_SECRET_KEY` in production environment variables. |
-| CSRF errors across workers | Secret key changed between processes. | Ensure one consistent secret key across all workers. |
+| CSRF errors across workers | Secret key changed between processes. | Ensure one consistent secret key across all workers via `.session-key` file. |
 | Dashboard returns 401 JSON | Access code is configured but session is not unlocked. | Visit `/unlock` with the correct `PHISHGUARD_ACCESS_CODE`. |
 | Rate-limited responses | Too many requests from the same client address. | Respect `Retry-After`; add edge rate limiting if needed. |
 | Wrong client IP in logs | Proxy trust misconfiguration. | Enable `PHISHGUARD_BEHIND_PROXY` only behind a trusted proxy. |
 | History disappears after deploy | Ephemeral filesystem on free platform instances. | Attach persistent disk and set `PHISHGUARD_DATA_DIR`. |
 | CSP blocking assets | Custom asset domains not allowed. | Review CSP directives and adjust only if necessary; prefer same-origin assets. |
+| Application fails to start | Invalid or missing `.session-key` file. | Delete corrupted `.session-key` or set `FLASK_SECRET_KEY` environment variable. |
+| Permission denied on `.session-key` | Incorrect file permissions or unwritable data directory. | Ensure 0600 permissions and writable data directory. |
+
+**Updated** Added troubleshooting entries for `.session-key` file issues
 
 **Section sources**
-- [runtime_config.py:89-107](file://runtime_config.py#L89-L107)
+- [runtime_config.py:90-146](file://runtime_config.py#L90-L146)
 - [app.py:1324-1328](file://app.py#L1324-L1328)
 - [security.py:138-155](file://security.py#L138-L155)
 - [security.py:245-249](file://security.py#L245-L249)
 - [DEPLOYMENT.md:185-197](file://DEPLOYMENT.md#L185-L197)
 
 ## Conclusion
-PhishGuard implements a focused security model suitable for an educational triage tool. It enforces a mandatory stable secret key outside development, applies strict response headers, protects state-changing operations with CSRF tokens, gates sensitive dashboards with a shared access code, and applies in-process rate limiting per client address and rule. Deployment guidance emphasizes persistent storage, CORS tightening, secret hygiene, and awareness of known limitations such as per-process rate limiting and heuristic scanner outputs. Operators extending the application should follow the same patterns: validate inputs, enforce CSRF on mutations, apply security headers consistently, keep secrets out of source control, and treat scanner results as advisory rather than authoritative.
+PhishGuard implements a focused security model suitable for an educational triage tool. It enforces a mandatory stable secret key outside development with automatic fallback persistence, applies strict response headers, protects state-changing operations with CSRF tokens, gates sensitive dashboards with a shared access code, and applies in-process rate limiting per client address and rule. The enhanced secret key management system ensures session integrity across process restarts while maintaining flexibility for development environments. Deployment guidance emphasizes persistent storage, CORS tightening, secret hygiene, and awareness of known limitations such as per-process rate limiting and heuristic scanner outputs. Operators extending the application should follow the same patterns: validate inputs, enforce CSRF on mutations, apply security headers consistently, keep secrets out of source control, treat scanner results as advisory rather than authoritative, and ensure proper backup of the `.session-key` file for disaster recovery.
 
 [No sources needed since this section summarizes without analyzing specific files]
 
@@ -414,9 +452,14 @@ PhishGuard implements a focused security model suitable for an educational triag
 - Attach persistent storage for SQLite if history must survive restarts.
 - Rotate any vendor keys previously committed or shared.
 - Verify health endpoints and security headers after deployment.
+- Backup the `.session-key` file as part of your disaster recovery plan.
+- Test session persistence across process restarts in staging environments.
+
+**Updated** Added backup and testing requirements for `.session-key` file
 
 **Section sources**
 - [DEPLOYMENT.md:16-28](file://DEPLOYMENT.md#L16-L28)
 - [DEPLOYMENT.md:51-94](file://DEPLOYMENT.md#L51-L94)
 - [DEPLOYMENT.md:162-184](file://DEPLOYMENT.md#L162-L184)
 - [SECURITY.md:46-61](file://SECURITY.md#L46-L61)
+- [runtime_config.py:111-146](file://runtime_config.py#L111-L146)
