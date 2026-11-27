@@ -6,7 +6,20 @@
 - [app.py](file://app.py)
 - [requirements.txt](file://requirements.txt)
 - [runtime_config.py](file://runtime_config.py)
+- [templates/base.html](file://templates/base.html)
+- [templates/index.html](file://templates/index.html)
+- [templates/dashboard.html](file://templates/dashboard.html)
+- [static/app.js](file://static/app.js)
+- [static/style.css](file://static/style.css)
 </cite>
+
+## Update Summary
+**Changes Made**
+- Updated Basic Workflow section to reflect enhanced navigation structure and improved UI elements
+- Added information about the modern dashboard interface with SOC-style overview
+- Enhanced console access instructions with clearer environment indicators
+- Updated troubleshooting to address new interface elements and navigation patterns
+- Added guidance for exploring the enhanced dashboard and navigation features
 
 ## Table of Contents
 1. [Introduction](#introduction)
@@ -31,6 +44,8 @@ For first-time users, the most important points are:
 - Open `http://127.0.0.1:5000` in your browser.
 - By default, the server binds to `127.0.0.1`, so it is only reachable on the local machine.
 
+The enhanced interface now features a modern dark-themed dashboard with intuitive navigation, standardized external link indicators (↗), and clear console environment indicators showing whether you're using "LOCAL CONSOLE" or "HOSTED CONSOLE".
+
 This guide focuses on quick setup, initial usage, and common development scenarios.
 
 **Section sources**
@@ -46,8 +61,8 @@ Root["Repository Root"]
 AppPy["app.py<br/>Flask routes, scans, dashboard APIs"]
 RuntimeConfig["runtime_config.py<br/>Environment resolution and production guards"]
 Requirements["requirements.txt<br/>Python dependencies"]
-Templates["templates/<br/>Jinja pages"]
-Static["static/<br/>Browser assets"]
+Templates["templates/<br/>Jinja pages with enhanced UI"]
+Static["static/<br/>Browser assets and JavaScript"]
 Tests["tests/<br/>unittest suite"]
 WebFrontend["web/<br/>Vercel static front end"]
 Models["models/<br/>Trained model and related data"]
@@ -68,7 +83,7 @@ Root --> Models
 - [README.md:202-219](file://README.md#L202-L219)
 
 ## Core Components
-PhishGuard’s core user-facing components are:
+PhishGuard's core user-facing components are:
 - URL scanner at `/` and the public JSON endpoint `/api/v1/scan/url`.
 - File scanner at `/files` with asynchronous analysis and status polling.
 - Email scanner at `/email` supporting pasted content and file uploads.
@@ -82,6 +97,13 @@ These components share:
 - Rate limiting per feature area.
 - Environment-driven configuration through `runtime_config.py`.
 
+The enhanced interface now includes:
+- A collapsible sidebar navigation with icons and active state indicators
+- Standardized external link indicators (↗) for all outbound links
+- Clear console environment indicators ("LOCAL CONSOLE" vs "HOSTED CONSOLE")
+- Modern dark theme with consistent visual hierarchy
+- Improved accessibility with proper ARIA labels and keyboard navigation
+
 **Section sources**
 - [README.md:34-48](file://README.md#L34-L48)
 - [README.md:120-135](file://README.md#L120-L135)
@@ -89,6 +111,8 @@ These components share:
 - [app.py:418-508](file://app.py#L418-L508)
 - [app.py:625-728](file://app.py#L625-L728)
 - [app.py:752-892](file://app.py#L752-L892)
+- [templates/base.html:22-54](file://templates/base.html#L22-L54)
+- [templates/base.html:77-90](file://templates/base.html#L77-L90)
 
 ## Architecture Overview
 At runtime, PhishGuard loads environment variables, initializes the database, loads the URL classification model, and starts the Flask development server bound to a configured host and port.
@@ -106,12 +130,12 @@ Browser->>Flask : GET /
 Flask->>Config : Load environment settings
 Flask->>DB : Initialize tables and indexes
 Flask->>Model : Load trained model
-Flask-->>Browser : Render index page
+Flask-->>Browser : Render enhanced index page with navigation
 User->>Browser : Submit URL
 Browser->>Flask : POST /predict
 Flask->>Model : Extract features and classify
 Flask->>DB : Save scan result
-Flask-->>Browser : Render result page
+Flask-->>Browser : Render result page with standardized UI
 ```
 
 **Diagram sources**
@@ -173,6 +197,7 @@ PhishGuard uses `PHISHGUARD_ENV` and platform detection to choose safe defaults:
 | Upload limit | Larger local default | Smaller hosted default |
 | Session cookie security | Normal development behavior | `Secure` cookies enabled |
 | Proxy trust | Disabled by default | Enabled when trusted behind a proxy |
+| Console indicator | Shows "LOCAL CONSOLE" | Shows "HOSTED CONSOLE" |
 
 Important: the development server is not suitable for hosting. In production, use a proper WSGI server such as gunicorn.
 
@@ -182,19 +207,26 @@ Important: the development server is not suitable for hosting. In production, us
 - [runtime_config.py:89-107](file://runtime_config.py#L89-L107)
 - [runtime_config.py:140-188](file://runtime_config.py#L140-L188)
 - [app.py:1333-1344](file://app.py#L1333-L1344)
+- [templates/base.html:72-74](file://templates/base.html#L72-L74)
 
 ### Basic Workflow
 
 #### Opening the Application
-Open `http://127.0.0.1:5000` after starting the app. The homepage contains the URL scanner.
+Open `http://127.0.0.1:5000` after starting the app. The homepage contains the URL scanner with an enhanced interface featuring:
+- A collapsible sidebar navigation with icons for different sections
+- Clear breadcrumb navigation showing current location
+- Standardized external link indicators (↗) for outbound links
+- Console environment indicator showing "LOCAL CONSOLE" or "HOSTED CONSOLE"
 
 **Section sources**
 - [README.md:73-86](file://README.md#L73-L86)
 - [app.py:418-420](file://app.py#L418-L420)
+- [templates/base.html:22-54](file://templates/base.html#L22-L54)
+- [templates/base.html:77-90](file://templates/base.html#L77-L90)
 
 #### Performing an Initial URL Scan
 1. Go to the homepage.
-2. Enter a URL.
+2. Enter a URL in the enhanced input field with real-time preview.
 3. Submit the form.
 4. Review the result page showing the verdict, probability, risk level, and structural features used by the model.
 
@@ -202,13 +234,13 @@ The same URL classification logic is also available through the public JSON API 
 
 ```mermaid
 flowchart TD
-Start["Start URL Scan"] --> Input["Enter URL"]
+Start["Start URL Scan"] --> Input["Enter URL in enhanced interface"]
 Input --> Validate["Validate URL format and length"]
 Validate --> Valid{"Valid?"}
 Valid --> |No| ShowError["Show validation error"]
 Valid --> |Yes| Classify["Extract features and run model"]
 Classify --> Save["Save scan to SQLite"]
-Save --> Result["Render result page"]
+Save --> Result["Render result page with standardized UI"]
 ShowError --> End(["End"])
 Result --> End
 ```
@@ -221,10 +253,23 @@ Result --> End
 **Section sources**
 - [app.py:295-337](file://app.py#L295-L337)
 - [app.py:418-445](file://app.py#L418-L445)
+- [templates/index.html:21-66](file://templates/index.html#L21-L66)
+
+#### Exploring the Enhanced Dashboard
+After performing scans, navigate to the dashboard using the sidebar navigation or topbar link. The dashboard provides:
+- SOC-style overview with threat activity metrics
+- Interactive charts and distribution graphs
+- Search functionality across all scan types
+- Real-time status indicators
+- Consolidated view of URL, file, and email security data
+
+**Section sources**
+- [templates/dashboard.html:10-54](file://templates/dashboard.html#L10-L54)
+- [templates/dashboard.html:56-170](file://templates/dashboard.html#L56-L170)
 
 #### Uploading a File for Analysis
-1. Open `/files`.
-2. Choose a file.
+1. Open `/files` using the sidebar navigation.
+2. Choose a file using the enhanced drag-and-drop interface.
 3. Optionally enable external cloud submission if consent is appropriate.
 4. Submit the upload.
 5. Wait for the asynchronous analysis to complete.
@@ -239,10 +284,10 @@ participant Browser as "Web Browser"
 participant Flask as "Flask app.py"
 participant Queue as "Background Worker"
 participant DB as "SQLite Database"
-User->>Browser : Open /files
+User->>Browser : Open /files via enhanced navigation
 Browser->>Flask : GET /files
-Flask-->>Browser : Render upload page
-User->>Browser : Upload file
+Flask-->>Browser : Render enhanced upload page
+User->>Browser : Upload file using drag-and-drop
 Browser->>Flask : POST /files/scan
 Flask->>DB : Insert queued scan record
 Flask-->>Browser : Return result URL
@@ -258,9 +303,10 @@ Flask-->>Browser : Render file result page
 
 **Section sources**
 - [app.py:625-728](file://app.py#L625-L728)
+- [templates/file_scan.html:16-58](file://templates/file_scan.html#L16-L58)
 
 #### Analyzing an Email
-1. Open `/email`.
+1. Open `/email` using the sidebar navigation.
 2. Paste email content or upload an email file.
 3. Optionally attach additional files and enable DNS lookups.
 4. Submit the analysis.
@@ -270,15 +316,14 @@ Email analysis supports pasted text, `.eml`, `.txt`, `.html`, and `.htm` inputs.
 
 ```mermaid
 flowchart TD
-Start["Start Email Analysis"] --> Input["Paste or upload email"]
+Start["Start Email Analysis"] --> Input["Paste or upload email via enhanced interface"]
 Input --> Attachments["Attach optional files"]
 Attachments --> Options["Enable DNS lookup and external consent"]
 Options --> Validate["Validate size and CSRF token"]
-Validate --> Valid{"Valid?"}
 Valid --> |No| ShowError["Show error and retry"]
 Valid --> |Yes| Analyze["Parse email and analyze"]
 Analyze --> Save["Save scan result"]
-Save --> Result["Redirect to result page"]
+Save --> Result["Redirect to result page with standardized UI"]
 ShowError --> End(["End"])
 Result --> End
 ```
@@ -288,6 +333,7 @@ Result --> End
 
 **Section sources**
 - [app.py:752-892](file://app.py#L752-L892)
+- [templates/email_scan.html:16-50](file://templates/email_scan.html#L16-L50)
 
 ### Optional `.env` Configuration
 An `.env` file is loaded automatically by `runtime_config.py`. You normally need it only for optional integrations or advanced configuration.
@@ -416,14 +462,39 @@ If forms report that the form expired, reload the page and try again. CSRF token
 - [app.py:432-436](file://app.py#L432-L436)
 - [app.py:787-796](file://app.py#L787-L796)
 
+### Navigation Issues
+If the sidebar navigation doesn't work properly:
+- Check that JavaScript is enabled in your browser
+- Verify that the enhanced CSS is loading correctly
+- Try refreshing the page if the navigation appears broken
+- The sidebar can be collapsed using the hamburger menu button (☰)
+
+**Section sources**
+- [templates/base.html:22-54](file://templates/base.html#L22-L54)
+- [static/app.js:37-43](file://static/app.js#L37-L43)
+
+### Interface Display Problems
+If the enhanced interface appears incorrectly:
+- Ensure you're using a modern browser with CSS Grid support
+- Check that the dark theme CSS is loading properly
+- Verify that external link indicators (↗) are displaying correctly
+- The interface uses CSS custom properties for theming
+
+**Section sources**
+- [static/style.css:1-17](file://static/style.css#L1-L17)
+- [static/style.css:57-140](file://static/style.css#L57-L140)
+
 ## Conclusion
 You now have everything needed to install PhishGuard locally, start the Flask application, and perform your first URL, file, and email scans. Remember that the server binds to localhost by default, development mode uses safer defaults, and production requires explicit configuration for secrets, binding, and deployment.
 
+The enhanced interface provides a modern, accessible experience with intuitive navigation, standardized external link indicators, and clear console environment indicators.
+
 Next steps:
-- Explore the dashboard at `/dashboard`.
+- Explore the enhanced dashboard at `/dashboard` with its SOC-style overview.
 - Review scan history at `/history`.
 - Try the authentication review page at `/authentication`.
 - Configure optional integrations like ClamAV or VirusTotal through `.env`.
+- Use the sidebar navigation to explore all features efficiently.
 - Move to production deployment using gunicorn and a reverse proxy when ready.
 
 [No sources needed since this section summarizes without analyzing specific files]
@@ -440,8 +511,12 @@ Next steps:
 - [ ] URL scanned successfully.
 - [ ] File uploaded and analyzed.
 - [ ] Email analyzed.
-- [ ] Dashboard and history reviewed.
+- [ ] Enhanced dashboard explored.
+- [ ] Sidebar navigation tested.
+- [ ] External link indicators noticed (↗).
+- [ ] Console environment indicator checked ("LOCAL CONSOLE").
 
 **Section sources**
 - [README.md:73-96](file://README.md#L73-L96)
 - [README.md:120-135](file://README.md#L120-L135)
+- [templates/base.html:72-74](file://templates/base.html#L72-L74)
