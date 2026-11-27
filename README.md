@@ -1,12 +1,22 @@
-# PhishGuard
+# GuardKnight
 
-PhishGuard is a self-hostable phishing triage console. It combines three analyses in one
-interface — a machine-learning URL check, static file triage, and pasted-email security
-review — and records every scan in a searchable SQLite history with a SOC-style dashboard.
+[![Live demo](https://img.shields.io/badge/live%20demo-phish--web.vercel.app-8b5cf6)](https://phish-web.vercel.app)
+[![Python](https://img.shields.io/badge/python-3.13-3776ab)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/flask-3.x-000000)](https://flask.palletsprojects.com/)
+[![scikit-learn](https://img.shields.io/badge/scikit--learn-url%20model-f7931e)](https://scikit-learn.org/)
 
-It runs either as a local Flask app or as a small hosted deployment: the app on
-[Render](https://render.com) and a static marketing/demo front end on
-[Vercel](https://vercel.com) that calls the same public JSON API.
+**GuardKnight is an open-source phishing detection platform** that scores URLs with a trained
+machine-learning model, triages files (SHA-256, ClamAV, VirusTotal, OPSWAT) without executing
+them, and reviews pasted emails for SPF, DKIM, DMARC, link and attachment signals. Every scan is
+recorded in a searchable SQLite history behind a SOC-style dashboard, so analysts can triage
+phishing URLs, suspicious attachments and header spoofing in one place.
+
+It runs as a local Flask app or as a split deployment: the console and scanners on
+[Render](https://render.com), a static landing page on [Vercel](https://vercel.com) that reaches
+the same backend through a same-origin proxy (no backend host name is exposed to the browser).
+
+_Topics: phishing detection · phishing URL scanner · email security analysis · SPF/DKIM/DMARC
+checker · malware triage · threat intelligence · SOC dashboard · Flask · scikit-learn._
 
 > **Important:** this is an educational detector, not a production security product.
 > Model output and scanner results can be wrong. URLs are never opened, files are never
@@ -75,7 +85,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for the step-by-step, and
 Requires Python 3.11+ (the pinned toolchain is 3.13).
 
 ```powershell
-cd "C:\Users\VasuDev\OneDrive\Desktop\PhishGuard"
+cd "C:\Users\VasuDev\OneDrive\Desktop\GuardKnight"
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env        # optional, needed only for integrations

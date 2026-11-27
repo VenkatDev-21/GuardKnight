@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Authentication analysis · PhishGuard{% endblock %}
+{% block title %}Authentication analysis · GuardKnight{% endblock %}
 {% block page_name %}Authentication analysis{% endblock %}
 {% block page_scripts %}
 <script src="{{ url_for('static', filename='authentication_analysis.js') }}" defer></script>
@@ -144,6 +144,6 @@
         </div>
     </section>
 
-    <p class="soc-inline-note">Header values are reported claims and may be forged. PhishGuard does not independently verify SPF, DKIM signatures, or DMARC authentication. DNS policy lookups do not authenticate a message. The Investigation History module remains the unified timeline for all scan types.</p>
+    <p class="soc-inline-note">Header values are reported claims and may be forged. GuardKnight does not independently verify SPF, DKIM signatures, or DMARC authentication. DNS policy lookups do not authenticate a message. The Investigation History module remains the unified timeline for all scan types.</p>
 </div>
 {% endblock %}

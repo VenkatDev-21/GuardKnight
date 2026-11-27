@@ -1361,7 +1361,7 @@ if SETTINGS.access_gate_enabled:
 
 
 if __name__ == "__main__":
-    print("PhishGuard database initialized.")
+    print("GuardKnight database initialized.")
     print(
         f"Environment: {app.config['ENVIRONMENT']} · "
         f"data directory: {SETTINGS.data_dir}"

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Email analysis report · PhishGuard{% endblock %}
+{% block title %}Email analysis report · GuardKnight{% endblock %}
 {% block page_name %}Email analysis{% endblock %}
 
 {% block content %}
@@ -74,7 +74,7 @@
     <aside class="email-report-aside">
         <section class="panel email-auth-panel">
             <div class="panel-heading"><div><div class="section-kicker">AUTHENTICATION</div><h3>Reported header results</h3></div></div>
-            <p class="panel-description">These are claims in the supplied headers. PhishGuard does not independently verify SPF, DKIM signatures, or DMARC for this message.</p>
+            <p class="panel-description">These are claims in the supplied headers. GuardKnight does not independently verify SPF, DKIM signatures, or DMARC for this message.</p>
             {% for method in ['spf', 'dkim', 'dmarc'] %}
             {% set auth_status = results.authentication[method] %}
             <div class="auth-result-row">
@@ -131,7 +131,7 @@
             {% else %}
             <p class="email-empty-links">No web links found in the supplied text.</p>
             {% endif %}
-            <p class="email-no-open"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 6.3A9.9 9.9 0 0 1 12 6c5 0 9 6 9 6a17.4 17.4 0 0 1-2.4 3"/><path d="M6.2 8.4A16.7 16.7 0 0 0 3 12s4 6 9 6a9.5 9.5 0 0 0 3.4-.6"/><path d="m3 3 18 18"/></svg></span> These are text only. PhishGuard did not visit them.</p>
+            <p class="email-no-open"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 6.3A9.9 9.9 0 0 1 12 6c5 0 9 6 9 6a17.4 17.4 0 0 1-2.4 3"/><path d="M6.2 8.4A16.7 16.7 0 0 0 3 12s4 6 9 6a9.5 9.5 0 0 0 3.4-.6"/><path d="m3 3 18 18"/></svg></span> These are text only. GuardKnight did not visit them.</p>
         </section>
 
         <section class="panel email-links-panel">

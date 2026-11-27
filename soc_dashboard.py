@@ -51,7 +51,7 @@ WITH events AS (
              THEN 'Phishing URL' ELSE 'URL analysis' END AS category,
         probability AS risk_score,
         CASE WHEN result = 'PHISHING' THEN 'High' ELSE 'Low' END AS severity,
-        'PhishGuard Random Forest' AS engine,
+        'GuardKnight Random Forest' AS engine,
         result AS status,
         scan_time AS timestamp,
         '/urls/' || id AS investigation_url,

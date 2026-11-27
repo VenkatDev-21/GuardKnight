@@ -4,13 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0a0a0b">
-    <meta name="description" content="PhishGuard provides local URL, file, and email security triage with an auditable scan history.">
+    <meta name="description" content="GuardKnight provides local URL, file, and email security triage with an auditable scan history.">
     <meta name="csrf-token" content="{{ csrf_token|default('') }}">
     <meta name="color-scheme" content="dark">
-    <title>{% block title %}PhishGuard{% endblock %}</title>
+    <title>{% block title %}GuardKnight{% endblock %}</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+    <script defer src="/_vercel/insights/script.js"></script>
+    <script defer src="/_vercel/speed-insights/script.js"></script>
     {% block page_scripts %}{% endblock %}
 </head>
 <body>
@@ -18,14 +20,14 @@
 
     <header class="app-header">
         <div class="app-header-inner">
-            <a class="brand" href="{{ url_for('url_scanner') }}" aria-label="PhishGuard home">
+            <a class="brand" href="{{ url_for('url_scanner') }}" aria-label="GuardKnight home">
                 <span class="brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 3l7 2.8v5.4c0 4.3-2.9 7.9-7 9.8-4.1-1.9-7-5.5-7-9.8V5.8z"/>
                         <path d="m9 11.8 2 2 4-4"/>
                     </svg>
                 </span>
-                <span class="brand-name">Phish<em>Guard</em></span>
+                <span class="brand-name">Guard<em>Knight</em></span>
             </a>
 
             <nav class="primary-nav" aria-label="Main navigation">

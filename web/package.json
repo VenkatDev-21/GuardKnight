@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Static PhishGuard landing page plus a same-origin API proxy, deployed on Vercel.",
+  "description": "Static GuardKnight landing page plus a same-origin API proxy, deployed on Vercel.",
   "engines": {
     "node": ">=20"
   },

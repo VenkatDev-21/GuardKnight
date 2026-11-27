@@ -28,7 +28,7 @@ export default async function handler(request, response) {
   } catch {
     return response.status(200).json({
       online: false,
-      error: "The PhishGuard API did not respond. Render may be cold-starting.",
+      error: "The GuardKnight API did not respond. Render may be cold-starting.",
     });
   }
 }

@@ -1,4 +1,4 @@
-# Deploying PhishGuard
+# Deploying GuardKnight
 
 Three moving parts, one repository:
 
@@ -33,12 +33,12 @@ Install Git for Windows first if `git --version` fails:
 <https://git-scm.com/download/win> (accept the default options).
 
 ```powershell
-cd "C:\Users\VasuDev\OneDrive\Desktop\PhishGuard"
+cd "C:\Users\VasuDev\OneDrive\Desktop\GuardKnight"
 git init -b main
 git add .
 git status --short          # inspect: no .env, no .venv, no phishguard.db
-git commit -m "Harden PhishGuard for hosted deployment"
-git remote add origin https://github.com/YOUR-USERNAME/PhishGuard.git
+git commit -m "Harden GuardKnight for hosted deployment"
+git remote add origin https://github.com/YOUR-USERNAME/GuardKnight.git
 git push -u origin main
 ```
 
@@ -55,7 +55,7 @@ Later pushes are just `git add . ; git commit -m "..." ; git push`.
 `render.yaml` is committed and describes the whole service.
 
 1. Open <https://dashboard.render.com/blueprints> → **New Blueprint Instance**.
-2. Connect GitHub and pick the `PhishGuard` repository.
+2. Connect GitHub and pick the `GuardKnight` repository.
 3. Render reads `render.yaml` and shows the service `phishguard`. Review it, then
    **Apply**. `FLASK_SECRET_KEY` is generated automatically.
 4. When prompted, fill the two `sync: false` values:

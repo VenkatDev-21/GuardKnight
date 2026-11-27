@@ -1,6 +1,6 @@
 # Security notes
 
-PhishGuard is an educational detector. These notes describe what it defends against, what
+GuardKnight is an educational detector. These notes describe what it defends against, what
 it deliberately does not, and how to run the hosted deployment without turning it into a
 liability.
 

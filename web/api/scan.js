@@ -1,5 +1,5 @@
 /**
- * Same-origin proxy for the hosted PhishGuard API.
+ * Same-origin proxy for the hosted GuardKnight API.
  *
  * The browser only ever talks to this Vercel function, so the Render host name
  * stays in a server-side environment variable and CORS never enters the picture.
@@ -50,8 +50,8 @@ export default async function handler(request, response) {
     const timedOut = error && error.name === "AbortError";
     return response.status(timedOut ? 504 : 502).json({
       error: timedOut
-        ? "The PhishGuard API did not answer in time. Render may still be waking up."
-        : "The PhishGuard API could not be reached.",
+        ? "The GuardKnight API did not answer in time. Render may still be waking up."
+        : "The GuardKnight API could not be reached.",
     });
   } finally {
     clearTimeout(timer);
