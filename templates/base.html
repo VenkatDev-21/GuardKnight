@@ -73,11 +73,6 @@
             </nav>
 
             <div class="header-actions">
-                <a class="icon-button" href="{{ url_for('api_docs') }}" aria-label="JSON API documentation" title="JSON API">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="m8.4 8.6-3.2 3.4 3.2 3.4"/><path d="m15.6 8.6 3.2 3.4-3.2 3.4"/>
-                    </svg>
-                </a>
                 {% if config.ACCESS_CODE %}
                 <form class="lock-form" method="post" action="{{ url_for('lock') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token|default('') }}">
