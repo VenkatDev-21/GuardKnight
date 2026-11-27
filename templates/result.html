@@ -13,7 +13,7 @@
 </section>
 
 <section class="result-layout">
-    <div class="panel result-main">
+    <div class="panel result-main{% if not error %} {% if result == 'PHISHING' %}is-danger{% else %}is-safe{% endif %}{% endif %}">
         {% if error %}
         <div class="error-state">
             <div class="error-icon" aria-hidden="true">!</div>
@@ -25,7 +25,7 @@
         {% else %}
         <div class="result-head">
             <div class="result-status-icon{% if result == 'PHISHING' %} is-danger{% else %} is-safe{% endif %}" aria-hidden="true">
-                {% if result == 'PHISHING' %}×{% else %}✓{% endif %}
+                {% if result == 'PHISHING' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg>{% else %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.6 4.6L19 7.6"/></svg>{% endif %}
             </div>
             <div>
                 <div class="section-kicker">MODEL CLASSIFICATION</div>
@@ -45,7 +45,7 @@
                 <strong>{{ probability }}<small>%</small></strong>
             </div>
             <div class="probability-track" role="meter" aria-label="Phishing probability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ probability }}">
-                <span style="width: {{ probability }}%"></span>
+                <span style="--probability: {{ probability }}"></span>
             </div>
             <div class="probability-scale"><span>LOW SIGNAL</span><span>HIGH SIGNAL</span></div>
         </div>

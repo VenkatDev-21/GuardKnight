@@ -29,7 +29,7 @@
                 </select>
             </label>
             <button class="soc-button" type="button" data-dashboard-refresh>
-                <span aria-hidden="true">↻</span> Refresh
+                <span class="soc-button-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5A8 8 0 1 0 18.2 16.6"/><path d="M20 5.5v6h-6"/></svg></span> Refresh
             </button>
         </div>
     </section>
@@ -41,7 +41,7 @@
             <button class="soc-button soc-button-primary" type="button" data-apply-range>Apply</button>
         </div>
         <label class="soc-global-search">
-            <span aria-hidden="true">⌕</span>
+            <span aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16.2 16.2 4 4"/></svg></span>
             <input type="search" placeholder="Search sender, recipient, subject, domain, URL, filename, hash, event or incident…" autocomplete="off" data-global-search>
             <span class="soc-search-shortcut">GLOBAL SEARCH</span>
         </label>
@@ -53,8 +53,21 @@
         </div>
     </section>
 
-    <section class="soc-kpi-grid" aria-label="Security overview metrics" data-kpis>
-        <div class="soc-loading panel">Loading saved scan statistics…</div>
+    <section class="soc-overview-grid" aria-label="Security overview metrics">
+        <div class="soc-kpi-grid" data-kpis>
+            <div class="soc-loading panel">Loading saved scan statistics…</div>
+        </div>
+        <article class="panel risk-panel">
+            <div class="risk-panel-head">
+                <div>
+                    <div class="section-kicker">SELECTED RANGE</div>
+                    <h2>Risk score</h2>
+                </div>
+                <span class="risk-tag">Flagged share</span>
+            </div>
+            <div class="risk-gauge" data-risk-gauge role="img" aria-label="Share of scans flagged in the selected range"></div>
+            <p class="risk-panel-note">Flagged URL, file and email scans divided by all scans recorded in this range.</p>
+        </article>
     </section>
 
     <section class="soc-panel panel" id="activity">
@@ -121,7 +134,7 @@
         <div class="soc-inline-metrics" data-email-metrics></div>
         <div class="soc-table-scroll">
             <table class="soc-table soc-special-table">
-                <thead><tr><th>Sender</th><th>Recipient</th><th>Subject</th><th>Domain</th><th>Files</th><th>URLs</th><th>Risk</th><th>Verdict</th></tr></thead>
+                <thead><tr><th>Sender</th><th>Recipient</th><th>Subject</th><th>Files</th><th>URLs</th><th>Risk</th><th>Verdict</th></tr></thead>
                 <tbody data-email-rows></tbody>
             </table>
         </div>
@@ -138,7 +151,7 @@
             <div class="soc-inline-metrics" data-url-metrics></div>
             <div class="soc-table-scroll">
                 <table class="soc-table">
-                    <thead><tr><th>URL / host</th><th>Model result</th><th>Phishing probability</th><th>Scanned at</th><th></th></tr></thead>
+                    <thead><tr><th>URL / host</th><th>Model result</th><th>Probability</th><th>Scanned</th><th></th></tr></thead>
                     <tbody data-url-rows></tbody>
                 </table>
             </div>
@@ -153,7 +166,7 @@
             <div class="soc-inline-metrics" data-file-metrics></div>
             <div class="soc-table-scroll">
                 <table class="soc-table">
-                    <thead><tr><th>Filename / type</th><th>Size</th><th>SHA-256</th><th>Detection engine(s)</th><th>Status</th><th></th></tr></thead>
+                    <thead><tr><th>Filename / type</th><th>Size</th><th>Engine</th><th>Status</th><th></th></tr></thead>
                     <tbody data-file-rows></tbody>
                 </table>
             </div>

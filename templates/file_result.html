@@ -14,7 +14,7 @@
 
 <section class="panel file-report-panel" data-file-result data-status-url="{{ url_for('file_scan_status', scan_id=scan.id) }}" data-status="{{ scan.status }}">
     <div class="file-report-header">
-        <div class="file-report-mark" aria-hidden="true">◈</div>
+        <div class="file-report-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></svg></div>
         <div class="file-report-title">
             <div class="section-kicker">SUBMITTED SAMPLE</div>
             <h2>{{ scan.filename }}</h2>
