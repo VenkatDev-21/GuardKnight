@@ -1,5 +1,4 @@
 const state = {
-  appUrl: "",
   busy: false,
 };
 
@@ -32,12 +31,8 @@ function setStatus(online, message) {
 }
 
 function applyAppLinks() {
-  if (!state.appUrl) return;
   document.querySelectorAll("[data-app-link]").forEach((link) => {
-    const path = link.dataset.appPath || "";
-    link.href = `${state.appUrl}${path}`;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
+    link.href = link.dataset.appPath || "/dashboard";
   });
 }
 
@@ -47,8 +42,6 @@ async function loadHealth() {
       headers: { Accept: "application/json" },
     });
     const body = await response.json();
-    state.appUrl = (body.appUrl || "").replace(/\/$/, "");
-    applyAppLinks();
     if (!response.ok || !body.online) {
       throw new Error(body.error || "The demo API is not reachable.");
     }
@@ -191,4 +184,5 @@ if (form) {
 }
 
 loadHealth();
+applyAppLinks();
 updateHint();

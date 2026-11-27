@@ -6,10 +6,19 @@
 - [soc_dashboard.py](file://soc_dashboard.py)
 - [dashboard.html](file://templates/dashboard.html)
 - [dashboard.js](file://static/dashboard.js)
+- [style.css](file://static/style.css)
 - [runtime_config.py](file://runtime_config.py)
 - [security.py](file://security.py)
 - [test_dashboard.py](file://tests/test_dashboard.py)
 </cite>
+
+## Update Summary
+**Changes Made**
+- Updated UI design system with new color palette (purple #8b5cf6, teal #2dd4a7, coral #ff5d6c)
+- Enhanced KPI cards with mini chart functionality showing historical trends
+- Added new risk gauge visualization with dynamic threat level coloring
+- Improved table rows with clickable cells and pill-style verdict badges
+- Enhanced navigation with active state indicators and improved visual hierarchy
 
 ## Table of Contents
 1. [Introduction](#introduction)
@@ -23,14 +32,15 @@
 9. [Conclusion](#conclusion)
 
 ## Introduction
-The SOC dashboard provides a unified, read-only operational view of PhishGuard’s local scan history. It consolidates URL model results, file scanner outcomes, email heuristic analysis, and security incidents into one interface for real-time monitoring, incident tracking, and historical analysis. The page loads data from a set of JSON endpoints under `/api/dashboard/`, applies a time range selector, renders cross-source metrics, and supports global search across scans and incidents.
+The SOC dashboard provides a unified, read-only operational view of PhishGuard's local scan history with a modernized dark-themed interface. It consolidates URL model results, file scanner outcomes, email heuristic analysis, and security incidents into one interface for real-time monitoring, incident tracking, and historical analysis. The page loads data from a set of JSON endpoints under `/api/dashboard/`, applies a time range selector, renders cross-source metrics, and supports global search across scans and incidents.
 
 Key capabilities:
-- Real-time overview with KPI cards comparing the current period to the previous period.
-- Unified timeline chart aggregating email, file, and URL events.
+- Real-time overview with enhanced KPI cards featuring mini charts comparing current vs previous period trends.
+- Unified timeline chart aggregating email, file, and URL events with interactive series toggles.
+- Risk gauge visualization with dynamic threat level coloring based on flagged scan percentages.
 - Threat distribution by severity, category, file classification, and URL classification.
 - Recent event list with filtering and CSV export.
-- Email, URL, and file statistics with paginated records.
+- Email, URL, and file statistics with paginated records and pill-style verdict badges.
 - Authentication statistics for SPF, DKIM, and DMARC.
 - Threat intelligence summary for configured external providers.
 - Security incident listing and status updates.
@@ -38,7 +48,7 @@ Key capabilities:
 - Global search across URLs, files, emails, and incidents.
 
 ## Project Structure
-The dashboard is implemented as a Flask web application with a dedicated template and client-side JavaScript module.
+The dashboard is implemented as a Flask web application with a dedicated template and client-side JavaScript module, featuring a comprehensive dark theme design system.
 
 ```mermaid
 graph TB
@@ -55,6 +65,8 @@ JS --> API_Search["GET /api/dashboard/search"]
 App["app.py"] --> DashboardRoutes["Dashboard route handlers"]
 DashboardRoutes --> Logic["soc_dashboard.py query functions"]
 Logic --> DB["SQLite database"]
+Style["static/style.css"] --> Theme["Design System & Color Palette"]
+Theme --> UI["Enhanced UI Components"]
 ```
 
 **Diagram sources**
@@ -62,6 +74,7 @@ Logic --> DB["SQLite database"]
 - [dashboard.js:103-143](file://static/dashboard.js#L103-L143)
 - [app.py:923-1109](file://app.py#L923-L1109)
 - [soc_dashboard.py:40-244](file://soc_dashboard.py#L40-L244)
+- [style.css:4-38](file://static/style.css#L4-L38)
 
 **Section sources**
 - [dashboard.html:10-54](file://templates/dashboard.html#L10-L54)
@@ -71,17 +84,21 @@ Logic --> DB["SQLite database"]
 ## Core Components
 - **Flask dashboard routes**: Centralized under `/api/dashboard/`. They parse date ranges, enforce rate limits, optionally sync incidents, and delegate to `soc_dashboard.py` functions.
 - **Query layer**: `soc_dashboard.py` defines reusable SQL CTEs, date-range parsing, validation, and per-endpoint logic for summary, activity, threat distribution, recent events, email/URL/file statistics, authentication statistics, threat intelligence, incidents, top indicators, and search.
-- **Template**: Renders the SOC overview UI, including time range controls, refresh button, custom range inputs, global search box, KPI grid, activity chart container, distribution panels, and record tables.
-- **Client script**: Builds query parameters, fetches multiple endpoints concurrently, renders charts and tables, handles errors, and auto-refreshes based on a configurable interval.
+- **Template**: Renders the SOC overview UI with modern dark theme styling, including time range controls, refresh button, custom range inputs, global search box, enhanced KPI grid, activity chart container, distribution panels, and record tables.
+- **Client script**: Builds query parameters, fetches multiple endpoints concurrently, renders charts and tables with pill-style badges, handles errors, and auto-refreshes based on a configurable interval.
+- **Design system**: Comprehensive CSS variables defining the new color palette, typography, spacing, and component styles.
+
+**Updated** Enhanced with new design tokens and UI components
 
 **Section sources**
 - [app.py:935-1109](file://app.py#L935-L1109)
 - [soc_dashboard.py:271-306](file://soc_dashboard.py#L271-L306)
 - [dashboard.html:10-177](file://templates/dashboard.html#L10-L177)
 - [dashboard.js:1-143](file://static/dashboard.js#L1-L143)
+- [style.css:4-38](file://static/style.css#L4-L38)
 
 ## Architecture Overview
-The dashboard follows a clear request-to-render flow:
+The dashboard follows a clear request-to-render flow with enhanced visual feedback:
 
 ```mermaid
 sequenceDiagram
@@ -97,15 +114,16 @@ Script->>Flask : GET /api/dashboard/summary?range=...
 Flask->>Query : get_summary(conn, date_range)
 Query->>Database : Aggregate scans, file_scans, email_scans, incidents
 Database-->>Query : Metrics
-Query-->>Flask : Summary payload
+Query-->>Flask : Summary payload with KPIs
 Flask-->>Script : JSON summary
+Script->>Script : Render enhanced KPI cards with mini charts
 Script->>Flask : GET /api/dashboard/activity?bucket=...
 Flask->>Query : get_activity(conn, date_range, bucket)
 Query->>Database : Time-bucketed event counts
 Database-->>Query : Activity points
 Query-->>Flask : Activity payload
 Flask-->>Script : JSON activity
-Script->>Script : Render KPIs and timeline chart
+Script->>Script : Render risk gauge and timeline chart
 ```
 
 **Diagram sources**
@@ -117,7 +135,7 @@ Script->>Script : Render KPIs and timeline chart
 
 ### Range Selector and Auto-Refresh
 - **Range selector options**: 15 minutes, 1 hour, 24 hours, 7 days, 30 days, or custom start/end.
-- **Custom range behavior**: When “custom” is selected, the UI shows datetime-local inputs. On apply, it validates that the start is earlier than the end before reloading data.
+- **Custom range behavior**: When "custom" is selected, the UI shows datetime-local inputs. On apply, it validates that the start is earlier than the end before reloading data.
 - **Auto-refresh**: The template sets `data-refresh-seconds="60"`. The client script reads this value and calls `loadAll()` at that interval when the tab is visible.
 - **Parameter construction**: The client always sends `range`; if `custom`, it also sends `start` and `end`. Other endpoint-specific parameters are appended as needed.
 
@@ -146,9 +164,70 @@ VisibleCheck --> |No| Wait["Wait until visible"]
 - [dashboard.js:74-101](file://static/dashboard.js#L74-L101)
 - [dashboard.js:555-593](file://static/dashboard.js#L555-L593)
 
+### Enhanced KPI Cards with Mini Charts
+**Updated** New feature: KPI cards now display mini bar charts showing historical trends
+
+- **Mini chart functionality**: Each KPI card includes an SVG-based mini chart displaying the last 24 data points from the activity timeline.
+- **Historical trends**: Charts show trends over time with gradient fills and tooltips displaying timestamps and values.
+- **Color-coded metrics**: Emails use purple (#8b5cf6), URLs use teal (#2dd4a7), files use blue (#4d9dff), and events use pink (#ff6bb5).
+- **Change indicators**: Cards show percentage change versus previous period with color-coded status (up/down/new/flat).
+- **Flagged metrics**: Cards highlight flagged items (phishing emails, malicious URLs, malicious files) with hot indicators.
+
+```mermaid
+flowchart TD
+KPIData["KPI Data"] --> CardCreation["Create KPI Card"]
+CardCreation --> MiniChart["Generate Mini Chart"]
+MiniChart --> TrendAnalysis["Analyze Historical Trends"]
+TrendAnalysis --> ChangeCalculation["Calculate Change %"]
+ChangeCalculation --> StatusDisplay["Display Status Badge"]
+StatusDisplay --> FlaggedMetrics["Highlight Flagged Items"]
+FlaggedMetrics --> PeakAnalysis["Identify Peak Values"]
+PeakAnalysis --> CompleteCard["Complete KPI Card"]
+```
+
+**Diagram sources**
+- [dashboard.js:218-258](file://static/dashboard.js#L218-L258)
+- [dashboard.js:338-406](file://static/dashboard.js#L338-L406)
+
+**Section sources**
+- [dashboard.js:218-258](file://static/dashboard.js#L218-L258)
+- [dashboard.js:338-406](file://static/dashboard.js#L338-L406)
+- [style.css:1441-1539](file://static/style.css#L1441-L1539)
+
+### Risk Gauge Visualization
+**Updated** New feature: Dynamic risk gauge with threat level coloring
+
+- **Dynamic threat levels**: The gauge displays three threat levels - low (green), mid (amber), and high (coral) based on flagged scan percentages.
+- **Visual indicators**: Uses 34 tick marks with gradient fills to represent the threat score from 0-100%.
+- **Real-time scoring**: Calculates flagged percentage from combined email, URL, and file scan data.
+- **Glow effects**: Applies dynamic glow effects based on threat level for enhanced visual feedback.
+- **Accessibility**: Includes proper ARIA labels and semantic HTML structure.
+
+```mermaid
+flowchart TD
+ScanData["Email + URL + File Scans"] --> TotalCalc["Calculate Total Scans"]
+TotalCalc --> FlaggedCalc["Calculate Flagged Scans"]
+FlaggedCalc --> ScoreCalc["Compute Threat Score %"]
+ScoreCalc --> LevelDetermine{"Threat Level"}
+LevelDetermine --> |Low (<25%)| GreenLevel["Green Level"]
+LevelDetermine --> |Mid (25-60%)| AmberLevel["Amber Level"]
+LevelDetermine --> |High (>60%)| RedLevel["Red Level"]
+GreenLevel --> GaugeRender["Render Gauge"]
+AmberLevel --> GaugeRender
+RedLevel --> GaugeRender
+```
+
+**Diagram sources**
+- [dashboard.js:271-336](file://static/dashboard.js#L271-L336)
+
+**Section sources**
+- [dashboard.js:271-336](file://static/dashboard.js#L271-L336)
+- [style.css:1541-1585](file://static/style.css#L1541-L1585)
+
 ### Unified Timeline and Cross-Source Counts
 - **Unified timeline**: The activity endpoint aggregates events from URL scans, file scans, and email scans into a single time series.
-- **Cross-source series**: Emails, phishing-risk emails, files, malicious files, URLs, and phishing URLs are plotted together. Users can toggle series via checkboxes generated from the response.
+- **Cross-source series**: Emails, phishing-risk emails, files, malicious files, URLs, and phishing URLs are plotted together with distinct colors.
+- **Interactive legend**: Users can toggle individual series via checkboxes generated from the response.
 - **Bucketing**: Supports 5-minute, 15-minute, 1-hour, and 1-day buckets. The server computes time buckets using SQLite formatting functions.
 - **Visualization**: The client draws an SVG line chart with hover tooltips showing timestamp and series values.
 
@@ -201,6 +280,63 @@ Writer-->>Client : CSV download with X-Total-Events and X-Export-Truncated
 - [app.py:993-1044](file://app.py#L993-L1044)
 - [soc_dashboard.py:463-534](file://soc_dashboard.py#L463-L534)
 
+### Enhanced Table Rows with Clickable Cells and Pill Badges
+**Updated** New feature: Improved table interactions and visual indicators
+
+- **Clickable cell blocks**: Table rows feature clickable cells with icons and secondary information, providing better navigation to detailed views.
+- **Pill-style verdict badges**: Verdicts are displayed as colored pills with semantic meaning - danger (critical/high/phishing/malicious), warn (suspicious/elevated/medium), ok (low/safe/clean), and muted states.
+- **Score bars**: Numerical scores are visualized as segmented bars with color coding based on thresholds.
+- **Hover effects**: Rows highlight with subtle background changes on hover for better readability.
+- **Responsive design**: Tables adapt to different screen sizes with horizontal scrolling when needed.
+
+```mermaid
+flowchart TD
+TableData["Table Records"] --> CellCreation["Create Clickable Cells"]
+CellCreation --> IconIntegration["Add Contextual Icons"]
+IconIntegration --> VerdictProcessing["Process Verdict Text"]
+VerdictProcessing --> PillGeneration["Generate Pill Badges"]
+PillGeneration --> ScoreBarRendering["Render Score Bars"]
+ScoreBarRendering --> HoverEffects["Apply Hover Effects"]
+HoverEffects --> ResponsiveLayout["Ensure Responsive Layout"]
+```
+
+**Diagram sources**
+- [dashboard.js:605-670](file://static/dashboard.js#L605-L670)
+- [dashboard.js:628-658](file://static/dashboard.js#L628-L658)
+
+**Section sources**
+- [dashboard.js:605-670](file://static/dashboard.js#L605-L670)
+- [style.css:1770-1829](file://static/style.css#L1770-L1829)
+
+### Enhanced Navigation with Active State Indicators
+**Updated** New feature: Improved navigation with visual active states
+
+- **Active state styling**: Navigation links display prominent active states with gradient backgrounds, shadows, and accent colors.
+- **Visual hierarchy**: Active navigation items stand out with enhanced contrast and glow effects.
+- **Smooth transitions**: Navigation elements have smooth color and background transitions for better user experience.
+- **Icon integration**: Navigation icons change opacity and color when active for consistent visual feedback.
+
+```mermaid
+flowchart TD
+NavState["Navigation State"] --> CheckActive{"Is Link Active?"}
+CheckActive --> |Yes| ApplyActive["Apply Active Styles"]
+CheckActive --> |No| ApplyDefault["Apply Default Styles"]
+ApplyActive --> GradientBg["Apply Gradient Background"]
+ApplyActive --> ShadowEffect["Apply Glow Shadow"]
+ApplyActive --> AccentColor["Apply Accent Colors"]
+ApplyDefault --> MutedColor["Apply Muted Colors"]
+GradientBg --> CompleteNav["Complete Navigation Item"]
+ShadowEffect --> CompleteNav
+AccentColor --> CompleteNav
+MutedColor --> CompleteNav
+```
+
+**Diagram sources**
+- [style.css:136-166](file://static/style.css#L136-L166)
+
+**Section sources**
+- [style.css:136-166](file://static/style.css#L136-L166)
+
 ### Read-Only Dashboard Endpoints
 All dashboard endpoints share common behavior:
 - Rate-limited under the `dashboard` scope.
@@ -211,7 +347,7 @@ All dashboard endpoints share common behavior:
 
 | Endpoint | Purpose | Key Parameters | Notes |
 |---|---|---|---|
-| `GET /api/dashboard/summary` | KPI cards with current vs previous period | `range`, optional `start`/`end` | Syncs incidents before computing open critical incidents. |
+| `GET /api/dashboard/summary` | Enhanced KPI cards with current vs previous period | `range`, optional `start`/`end` | Syncs incidents before computing open critical incidents. |
 | `GET /api/dashboard/activity` | Unified timeline series | `range`, optional `start`/`end`, `bucket` | Bucket values: `5m`, `15m`, `1h`, `1d`. Default `1h`. |
 | `GET /api/dashboard/threat-distribution` | Severity, categories, file and URL classifications | `range`, optional `start`/`end` | Includes authentication distribution. |
 | `GET /api/dashboard/recent-events` | Paginated event list | `range`, optional `start`/`end`, `q`, `severity`, `event_type`, `source`, `page`, `page_size`, `sort` | Page size 1–1,000. Search length ≤ 200. |
@@ -369,6 +505,7 @@ The dashboard depends on:
 - **Query functions**: Implement SQL aggregation, validation, and response shaping.
 - **SQLite database**: Stores scan history and incidents.
 - **Template and client script**: Provide user interaction, parameter building, concurrent fetching, rendering, and auto-refresh.
+- **Design system**: Comprehensive CSS variables and component styles supporting the new dark theme.
 
 ```mermaid
 graph LR
@@ -396,12 +533,15 @@ URLLogic --> DB
 FileLogic --> DB
 IndicatorsLogic --> DB
 SearchLogic --> DB
+StyleCSS["style.css"] --> DesignSystem["Design System"]
+DesignSystem --> UIComponents["UI Components"]
 ```
 
 **Diagram sources**
 - [dashboard.js:103-143](file://static/dashboard.js#L103-L143)
 - [app.py:956-1109](file://app.py#L956-L1109)
 - [soc_dashboard.py:354-1319](file://soc_dashboard.py#L354-L1319)
+- [style.css:4-38](file://static/style.css#L4-L38)
 
 **Section sources**
 - [dashboard.js:103-143](file://static/dashboard.js#L103-L143)
@@ -415,8 +555,8 @@ SearchLogic --> DB
 - **CSV export cap**: Recent events CSV is capped at 1,000 rows to balance usability and performance.
 - **Time-based queries**: All dashboards filter by time ranges, leveraging indexed columns such as `scan_time`, `created_at`, and `first_detected`.
 - **Activity bucketing**: Server-side bucketing reduces client-side processing and keeps chart data compact.
-
-[No sources needed since this section provides general guidance]
+- **SVG rendering**: Mini charts and gauges use efficient SVG rendering for optimal performance.
+- **CSS optimizations**: Modern CSS features like CSS variables and gradients provide visual richness without JavaScript overhead.
 
 ## Troubleshooting Guide
 Common issues and resolutions:
@@ -427,6 +567,9 @@ Common issues and resolutions:
 - **Unknown filters**: Severity, source type, event type, and incident status must match allowed values.
 - **CSRF protection for incident updates**: PATCH requests to update incidents require a valid CSRF token.
 - **Passcode gate**: If `PHISHGUARD_ACCESS_CODE` is configured, ensure you have successfully unlocked access through `/unlock` before accessing protected pages.
+- **Mini chart rendering issues**: Verify that activity data is properly formatted and contains valid timestamps and numeric values.
+- **Risk gauge display problems**: Check that KPI data includes valid email, URL, and file scan counts for proper threat level calculation.
+- **Navigation state issues**: Ensure proper CSS classes are applied for active navigation states.
 
 **Section sources**
 - [soc_dashboard.py:271-306](file://soc_dashboard.py#L271-L306)
@@ -437,6 +580,4 @@ Common issues and resolutions:
 - [app.py:587-615](file://app.py#L587-L615)
 
 ## Conclusion
-The SOC dashboard centralizes PhishGuard’s local scan evidence into a practical operational interface. It supports flexible time ranges, automatic refresh, cross-source visualization, detailed statistics, incident tracking, and global search. Its endpoints are designed for safe, rate-limited consumption, with strict parameter validation and clear error responses. Understanding the relationship between the dashboard and the underlying scan history tables helps analysts interpret metrics accurately and investigate findings efficiently.
-
-[No sources needed since this section summarizes without analyzing specific files]
+The SOC dashboard centralizes PhishGuard's local scan evidence into a practical operational interface with a modernized dark-themed design. It supports flexible time ranges, automatic refresh, cross-source visualization, detailed statistics, incident tracking, and global search. The enhanced UI features include KPI cards with mini charts showing historical trends, a dynamic risk gauge with threat level coloring, improved table interactions with clickable cells and pill-style badges, and enhanced navigation with active state indicators. Its endpoints are designed for safe, rate-limited consumption, with strict parameter validation and clear error responses. Understanding the relationship between the dashboard and the underlying scan history tables helps analysts interpret metrics accurately and investigate findings efficiently.

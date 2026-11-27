@@ -1,0 +1,15 @@
+# The Vercel project's Root Directory is `web`; everything else is backend
+# code that Render builds from this same repository.
+.preview
+.qoder
+.vercel
+web/.vercel
+.venv
+venv
+__pycache__
+.pytest_cache
+instance
+.env
+.env.*
+phishguard.db*
+*.log

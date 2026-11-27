@@ -8,6 +8,27 @@
     "api/scan.js": { "maxDuration": 15 },
     "api/health.js": { "maxDuration": 15 }
   },
+  "rewrites": [
+    { "source": "/dashboard", "destination": "https://phish-g72e.onrender.com/dashboard" },
+    { "source": "/email", "destination": "https://phish-g72e.onrender.com/email" },
+    { "source": "/email/:path*", "destination": "https://phish-g72e.onrender.com/email/:path*" },
+    { "source": "/files", "destination": "https://phish-g72e.onrender.com/files" },
+    { "source": "/files/:path*", "destination": "https://phish-g72e.onrender.com/files/:path*" },
+    { "source": "/urls/:path*", "destination": "https://phish-g72e.onrender.com/urls/:path*" },
+    { "source": "/history", "destination": "https://phish-g72e.onrender.com/history" },
+    { "source": "/authentication", "destination": "https://phish-g72e.onrender.com/authentication" },
+    { "source": "/unlock", "destination": "https://phish-g72e.onrender.com/unlock" },
+    { "source": "/lock", "destination": "https://phish-g72e.onrender.com/lock" },
+    { "source": "/predict", "destination": "https://phish-g72e.onrender.com/predict" },
+    { "source": "/api", "destination": "https://phish-g72e.onrender.com/api" },
+    { "source": "/api/v1/:path*", "destination": "https://phish-g72e.onrender.com/api/v1/:path*" },
+    { "source": "/api/dashboard/:path*", "destination": "https://phish-g72e.onrender.com/api/dashboard/:path*" },
+    { "source": "/api/files/:path*", "destination": "https://phish-g72e.onrender.com/api/files/:path*" },
+    { "source": "/api/email/:path*", "destination": "https://phish-g72e.onrender.com/api/email/:path*" },
+    { "source": "/static/:path*", "destination": "https://phish-g72e.onrender.com/static/:path*" },
+    { "source": "/healthz", "destination": "https://phish-g72e.onrender.com/healthz" },
+    { "source": "/robots.txt", "destination": "https://phish-g72e.onrender.com/robots.txt" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

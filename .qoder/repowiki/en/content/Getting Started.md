@@ -16,10 +16,11 @@
 ## Update Summary
 **Changes Made**
 - Updated Basic Workflow section to reflect enhanced navigation structure and improved UI elements
-- Added information about the modern dashboard interface with SOC-style overview
-- Enhanced console access instructions with clearer environment indicators
+- Added information about the modern dark-themed dashboard interface with SOC-style overview
+- Enhanced console access instructions with clearer environment indicators (LOCAL CONSOLE vs HOSTED CONSOLE)
 - Updated troubleshooting to address new interface elements and navigation patterns
 - Added guidance for exploring the enhanced dashboard and navigation features
+- Documented improved accessibility features including ARIA labels and keyboard navigation
 
 ## Table of Contents
 1. [Introduction](#introduction)
@@ -484,6 +485,18 @@ If the enhanced interface appears incorrectly:
 - [static/style.css:1-17](file://static/style.css#L1-L17)
 - [static/style.css:57-140](file://static/style.css#L57-L140)
 
+### Accessibility Issues
+If you encounter accessibility problems:
+- Use keyboard navigation (Tab, Shift+Tab) to move between interactive elements
+- Screen readers should announce ARIA labels for navigation and buttons
+- Focus indicators are visible with purple outlines for better visibility
+- Skip links are available for keyboard users to jump to main content
+
+**Section sources**
+- [templates/base.html:17-18](file://templates/base.html#L17-L18)
+- [templates/base.html:31-71](file://templates/base.html#L31-L71)
+- [static/style.css:76-79](file://static/style.css#L76-L79)
+
 ## Conclusion
 You now have everything needed to install PhishGuard locally, start the Flask application, and perform your first URL, file, and email scans. Remember that the server binds to localhost by default, development mode uses safer defaults, and production requires explicit configuration for secrets, binding, and deployment.
 
@@ -515,6 +528,7 @@ Next steps:
 - [ ] Sidebar navigation tested.
 - [ ] External link indicators noticed (↗).
 - [ ] Console environment indicator checked ("LOCAL CONSOLE").
+- [ ] Accessibility features tested (keyboard navigation, screen reader support).
 
 **Section sources**
 - [README.md:73-96](file://README.md#L73-L96)
