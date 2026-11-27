@@ -23,7 +23,7 @@
             <p class="error-retry">Try again in about {{ retry_after }} seconds.</p>
             {% endif %}
             <div class="error-actions">
-                <a class="button button-primary" href="{{ url_for('home') }}">URL scanner <span aria-hidden="true">→</span></a>
+                <a class="button button-primary" href="{{ url_for('url_scanner') }}">URL scanner <span aria-hidden="true">→</span></a>
                 <a class="button button-quiet" href="{{ url_for('email_scanner') }}">Email security</a>
                 <a class="button button-quiet" href="{{ url_for('file_scanner') }}">File security</a>
             </div>

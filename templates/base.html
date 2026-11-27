@@ -18,7 +18,7 @@
 
     <header class="app-header">
         <div class="app-header-inner">
-            <a class="brand" href="{{ url_for('home') }}" aria-label="PhishGuard home">
+            <a class="brand" href="{{ url_for('url_scanner') }}" aria-label="PhishGuard home">
                 <span class="brand-mark" aria-hidden="true">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 3l7 2.8v5.4c0 4.3-2.9 7.9-7 9.8-4.1-1.9-7-5.5-7-9.8V5.8z"/>
@@ -42,7 +42,7 @@
                     </svg>
                     <span>Email</span>
                 </a>
-                <a class="nav-link{% if request.endpoint in ['home', 'predict', 'url_scan_result'] %} active{% endif %}" href="{{ url_for('home') }}">
+                <a class="nav-link{% if request.endpoint in ['home', 'url_scanner', 'predict', 'url_scan_result'] %} active{% endif %}" href="{{ url_for('url_scanner') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M10.2 13.8a4.6 4.6 0 0 0 6.9.5l2-2a4.6 4.6 0 0 0-6.5-6.5l-1.1 1.1"/>
                         <path d="M13.8 10.2a4.6 4.6 0 0 0-6.9-.5l-2 2a4.6 4.6 0 0 0 6.5 6.5l1.1-1.1"/>

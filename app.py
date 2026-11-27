@@ -71,6 +71,17 @@ CHUNK_SIZE = 1024 * 1024
 MAX_EMAIL_REQUEST_BYTES = SETTINGS.max_email_request_bytes
 MAX_URL_LENGTH = 4096
 
+
+def _format_bytes(size):
+    """Render a byte count as a short human label (``100 MB``, ``5 GB``)."""
+
+    value = float(size)
+    for unit in ("bytes", "KB", "MB", "GB", "TB"):
+        if value < 1024 or unit == "TB":
+            return f"{value:g} {unit}" if unit == "bytes" else f"{value:.4g} {unit}"
+        value /= 1024
+    return f"{value:g} TB"
+
 app = Flask(__name__)
 app.config.update(
     SECRET_KEY=SETTINGS.secret_key,
@@ -415,9 +426,19 @@ def _file_scan_view(scan):
     return values
 
 
+def _url_scanner_page():
+    return render_template("index.html", csrf_token=_csrf_token())
+
+
 @app.route("/")
 def home():
-    return render_template("index.html", csrf_token=_csrf_token())
+    return _url_scanner_page()
+
+
+@app.route("/url")
+def url_scanner():
+    # Stable name for the URL scanner so proxied hosts can keep their own "/".
+    return _url_scanner_page()
 
 
 @app.route("/predict", methods=["POST"])
@@ -619,7 +640,7 @@ def unlock():
 def lock():
     if _csrf_is_valid(request.form.get("csrf_token")):
         revoke_access()
-    return redirect(url_for("home"))
+    return redirect(url_for("url_scanner"))
 
 
 @app.route("/files")
@@ -629,7 +650,7 @@ def file_scanner():
         csrf_token=_csrf_token(),
         scanner_configuration=get_scanner_configuration(),
         max_upload_bytes=app.config["MAX_UPLOAD_BYTES"],
-        max_upload_label=f"{app.config['MAX_UPLOAD_BYTES'] / 1024**3:g} GiB",
+        max_upload_label=_format_bytes(app.config["MAX_UPLOAD_BYTES"]),
     )
 
 
@@ -673,7 +694,8 @@ def upload_file():
                     destination.close()
                     file_path.unlink(missing_ok=True)
                     return jsonify(
-                        error=f"The file exceeds the {app.config['MAX_UPLOAD_BYTES'] / 1024**3:g} GiB upload limit."
+                        error="The file exceeds the "
+                        f"{_format_bytes(app.config['MAX_UPLOAD_BYTES'])} upload limit."
                     ), 413
                 digest.update(chunk)
                 destination.write(chunk)
@@ -1261,7 +1283,8 @@ def history():
 def handle_large_request(_error):
     _ = _error
     message = (
-        f"The request exceeds the {app.config['MAX_UPLOAD_BYTES'] / 1024**3:g} GiB upload limit."
+        "The request exceeds the "
+        f"{_format_bytes(app.config['MAX_UPLOAD_BYTES'])} upload limit."
     )
     if request.path.startswith("/files"):
         return jsonify(error=message), 413

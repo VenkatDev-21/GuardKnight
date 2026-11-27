@@ -20,7 +20,7 @@
             <div class="section-kicker">SCAN NOT COMPLETED</div>
             <h2>We couldn’t analyze that URL.</h2>
             <p>{{ error }}</p>
-            <a href="{{ url_for('home') }}" class="button button-primary">Try another URL <span aria-hidden="true">→</span></a>
+            <a href="{{ url_for('url_scanner') }}" class="button button-primary">Try another URL <span aria-hidden="true">→</span></a>
         </div>
         {% else %}
         <div class="result-head">
@@ -73,7 +73,7 @@
     {% endif %}
 </section>
 <div class="page-actions">
-    <a href="{{ url_for('home') }}" class="button button-primary">Scan another URL <span aria-hidden="true">→</span></a>
+    <a href="{{ url_for('url_scanner') }}" class="button button-primary">Scan another URL <span aria-hidden="true">→</span></a>
     <a href="{{ url_for('history') }}" class="button button-quiet">View scan history</a>
 </div>
 {% endblock %}

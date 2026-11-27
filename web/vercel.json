@@ -10,6 +10,7 @@
   },
   "rewrites": [
     { "source": "/dashboard", "destination": "https://phish-g72e.onrender.com/dashboard" },
+    { "source": "/url", "destination": "https://phish-g72e.onrender.com/url" },
     { "source": "/email", "destination": "https://phish-g72e.onrender.com/email" },
     { "source": "/email/:path*", "destination": "https://phish-g72e.onrender.com/email/:path*" },
     { "source": "/files", "destination": "https://phish-g72e.onrender.com/files" },
