@@ -24,9 +24,9 @@
     <a href="#scan">Live scan</a>
     <a href="#scanners">Scanners</a>
     <a href="#how">How it works</a>
-    <a class="nav-console" data-app-link data-app-path="/dashboard" href="#scan" rel="noopener">
+    <a class="nav-console" data-app-link data-app-path="/dashboard" href="#scan" rel="noopener" title="Opens the hosted PhishGuard app">
       <span class="live-dot" aria-hidden="true"></span>
-      <span>Full console</span>
+      <span>Console ↗</span>
     </a>
   </nav>
 </header>
@@ -43,7 +43,7 @@
       </p>
       <div class="hero-actions">
         <a class="button button-primary" href="#scan">Scan a URL <span aria-hidden="true">→</span></a>
-        <a class="button button-ghost" data-app-link data-app-path="" href="#scanners" rel="noopener">Open the console</a>
+        <a class="button button-ghost" data-app-link data-app-path="" href="#scanners" rel="noopener" title="Opens the hosted PhishGuard app in a new tab">Console ↗</a>
       </div>
       <dl class="hero-stats">
         <div><dt>Engines</dt><dd>URL model · ClamAV · VirusTotal · OPSWAT</dd></div>
@@ -142,19 +142,19 @@
         <span class="cap-icon" aria-hidden="true">⌕</span>
         <h3>URL analysis</h3>
         <p>13 structural signals feed a trained classifier. No page is loaded and no reputation API is called.</p>
-        <a data-app-link data-app-path="/" href="#scan" rel="noopener">Open URL scanner <span aria-hidden="true">→</span></a>
+        <a data-app-link data-app-path="/" href="#scan" rel="noopener" title="Opens the hosted PhishGuard app">Open URL scanner ↗</a>
       </article>
       <article class="cap-card">
         <span class="cap-icon" aria-hidden="true">✉</span>
         <h3>Email security</h3>
         <p>Sender alignment, SPF/DKIM/DMARC claims, urgency language, links, and static attachment inspection.</p>
-        <a data-app-link data-app-path="/email" href="#scan" rel="noopener">Open email analyzer <span aria-hidden="true">→</span></a>
+        <a data-app-link data-app-path="/email" href="#scan" rel="noopener" title="Opens the hosted PhishGuard app">Open email analyzer ↗</a>
       </article>
       <article class="cap-card">
         <span class="cap-icon" aria-hidden="true">◈</span>
         <h3>File triage</h3>
         <p>SHA-256 fingerprinting, signature detection, local ClamAV, and optional provider submissions per scan.</p>
-        <a data-app-link data-app-path="/files" href="#scan" rel="noopener">Open file scanner <span aria-hidden="true">→</span></a>
+        <a data-app-link data-app-path="/files" href="#scan" rel="noopener" title="Opens the hosted PhishGuard app">Open file scanner ↗</a>
       </article>
     </div>
   </section>
@@ -195,10 +195,11 @@
   <div>
     <span class="brand-mark small" aria-hidden="true">P</span>
     <p>PhishGuard · open-source phishing triage.</p>
+    <p class="footer-note">This page runs on Vercel. Scanners, the SOC console and the API run on the hosted app.</p>
   </div>
   <div class="footer-links">
-    <a data-app-link data-app-path="/dashboard" href="#scan" rel="noopener">Console</a>
-    <a data-app-link data-app-path="/api" href="#scan" rel="noopener">API</a>
+    <a data-app-link data-app-path="/dashboard" href="#scan" rel="noopener" title="Opens the hosted PhishGuard app">Console ↗</a>
+    <a data-app-link data-app-path="/api" href="#scan" rel="noopener" title="Opens the API documentation">API docs ↗</a>
     <a href="#how">How it works</a>
   </div>
 </footer>
