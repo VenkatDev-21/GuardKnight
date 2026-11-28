@@ -91,6 +91,8 @@ Environment variables:
 | `MAX_UPLOAD_BYTES` | `52428800` |
 | `FILE_SCAN_WORKERS` | `2` |
 | `PHISHGUARD_RATE_LIMIT` | `1` |
+| `GA_MEASUREMENT_ID` | your GA4 id (`G-XXXXXXXXXX`), or empty to ship no analytics |
+| `PHISHGUARD_CONTACT_LINK` | where the reviewed-audit button points (Calendly, form, `mailto:`) |
 
 Note the resulting URL, for example `https://phishguard.onrender.com`. Verify it:
 
@@ -135,6 +137,13 @@ The front end lives in `web/` and is a static site plus two Node functions
    | Key | Value |
    |---|---|
    | `PHISHGUARD_APP_URL` | `https://phishguard.onrender.com` (no trailing slash) |
+   | `GA_MEASUREMENT_ID` | same GA4 id as Render, so both halves report into one property |
+   | `CONTACT_EMAIL` | your selling address, used by the pricing buttons |
+   | `CONTACT_WHATSAPP` | international format, digits only (`919876543210`) |
+
+   `GA_MEASUREMENT_ID`, `CONTACT_EMAIL` and `CONTACT_WHATSAPP` are optional. With them
+   empty the page still works: no analytics script loads, the contact buttons stay
+   hidden, and the `Content-Security-Policy` remains strict.
 
 4. Deploy, then open the assigned domain. The demo form should return a live report.
 

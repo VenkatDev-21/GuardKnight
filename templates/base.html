@@ -11,8 +11,13 @@
     <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+    {% if config.GA_MEASUREMENT_ID %}
+    <meta name="ga-measurement-id" content="{{ config.GA_MEASUREMENT_ID }}">
+    <script src="{{ url_for('static', filename='analytics.js') }}" defer></script>
+    {% endif %}
     <script defer src="/_vercel/insights/script.js"></script>
     <script defer src="/_vercel/speed-insights/script.js"></script>
+    {% block page_head %}{% endblock %}
     {% block page_scripts %}{% endblock %}
 </head>
 <body>
@@ -31,6 +36,13 @@
             </a>
 
             <nav class="primary-nav" aria-label="Main navigation">
+                <a class="nav-link{% if request.endpoint == 'audit' %} active{% endif %}" href="{{ url_for('audit') }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3.2 4.8 5.9v5.3c0 4.3 3 8 7.2 9.6 4.2-1.6 7.2-5.3 7.2-9.6V5.9z"/>
+                        <path d="M8.6 12.2l2.2 2.2 4.4-4.6"/>
+                    </svg>
+                    <span>Audit</span>
+                </a>
                 <a class="nav-link{% if request.endpoint == 'dashboard' %} active{% endif %}" href="{{ url_for('dashboard') }}">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <rect x="3" y="3" width="7.5" height="7.5" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6"/>
@@ -95,6 +107,12 @@
         {% block content %}{% endblock %}
         <footer class="page-footer">
             <span>Built for safer browsing.</span>
+            <span class="page-footer-links">
+                <a href="{{ url_for('audit') }}">Free domain audit</a>
+                {% if config.AUDIT_CONTACT_LINK %}
+                <a href="{{ config.AUDIT_CONTACT_LINK }}">Talk to us</a>
+                {% endif %}
+            </span>
             <span>Static security signals are indicative, not a guarantee of safety.</span>
         </footer>
     </main>

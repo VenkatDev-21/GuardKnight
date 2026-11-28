@@ -67,6 +67,17 @@ def _origins() -> tuple[str, ...]:
     return tuple(origins)
 
 
+def _analytics_id() -> str:
+    """Return a GA4 measurement id, or an empty string when analytics is off.
+
+    Only a real GA4 identifier (``G-...``) is accepted, so a stray placeholder
+    or a tracking id from another product never ships to the browser.
+    """
+
+    raw = os.environ.get("GA_MEASUREMENT_ID", "").strip()
+    return raw if raw.startswith("G-") and len(raw) > 4 else ""
+
+
 def _environment() -> str:
     explicit = os.environ.get("PHISHGUARD_ENV", "").strip().lower()
     if explicit:
@@ -174,6 +185,8 @@ class RuntimeSettings:
     allowed_origins: tuple[str, ...]
     rate_limit_enabled: bool
     external_submissions_enabled: bool
+    analytics_id: str
+    contact_link: str
 
     @property
     def access_gate_enabled(self) -> bool:
@@ -234,6 +247,8 @@ def load_settings() -> RuntimeSettings:
         external_submissions_enabled=_flag(
             "PHISHGUARD_EXTERNAL_SUBMISSIONS", default=True
         ),
+        analytics_id=_analytics_id(),
+        contact_link=os.environ.get("PHISHGUARD_CONTACT_LINK", "").strip(),
     )
 
 

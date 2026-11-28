@@ -4,11 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#07080d">
-<meta name="description" content="GuardKnight is an open-source phishing triage toolkit: a machine-learning URL model, static file triage, and email security checks with an auditable scan history.">
-<title>GuardKnight · Make the next click a safer one</title>
+<meta name="description" content="GuardKnight audits the DNS records that stop email spoofing — SPF, DKIM, DMARC, MTA-STS and TLS-RPT — then scores phishing links, files and messages. Free self-serve audit, reviewed audits from ₹4,999.">
+<title>GuardKnight · Stop email spoofing, triage phishing</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/styles.css" as="style">
 <link rel="stylesheet" href="/styles.css">
+<script src="/api/config" defer></script>
+<script src="/analytics.js" defer></script>
 <script src="/app.js" defer></script>
 <script defer src="/_vercel/insights/script.js"></script>
 <script defer src="/_vercel/speed-insights/script.js"></script>
@@ -24,7 +26,8 @@
   </a>
   <nav class="site-nav" aria-label="Primary">
     <a href="#scan">Live scan</a>
-    <a href="#scanners">Scanners</a>
+    <a href="#audit">Free audit</a>
+    <a href="#pricing">Pricing</a>
     <a href="#how">How it works</a>
     <a class="nav-console" data-app-link data-app-path="/dashboard" href="#scan" rel="noopener" title="Opens the hosted GuardKnight app">
       <span class="live-dot" aria-hidden="true"></span>
@@ -51,6 +54,9 @@
         <a class="button button-ghost" data-app-link data-app-path="/dashboard" href="#dashboard" rel="noopener" title="Opens the hosted GuardKnight console">Open console
           <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
         </a>
+        <a class="button button-ghost" href="/audit" data-track="audit_open_hero">Free domain audit
+          <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </a>
       </div>
       <dl class="hero-stats">
         <div><dt>Engines</dt><dd>URL model · ClamAV · VirusTotal · OPSWAT</dd></div>
@@ -63,8 +69,8 @@
       <span class="hero-glow"></span>
       <div class="orb-core">G</div>
       <div class="signal-card">
-        <span class="signal-label">MODEL SIGNAL</span>
-        <span class="signal-value" data-signal-value>—</span>
+        <span class="signal-label">Phish probability · sample</span>
+        <span class="signal-value" data-signal-value>8.0%</span>
         <span class="signal-bar"><i data-signal-bar></i></span>
       </div>
     </div>
@@ -138,9 +144,54 @@
     </div>
   </section>
 
+  <section class="audit-offer" id="audit">
+    <div class="offer-copy">
+      <p class="kicker">02 / THE OFFER</p>
+      <h2>One spoofed invoice costs more<br>than <em>the whole fix</em>.</h2>
+      <p class="offer-lede">
+        Most small teams assume Google Workspace or Microsoft 365 already protects them.
+        Their domain still has no DMARC policy, so anyone can send mail that lands in a
+        customer's inbox carrying their name — and their payment details get replaced.
+      </p>
+      <ul class="offer-list">
+        <li><span>SPF</span><p>Exactly one record, ending in <code>-all</code>?</p></li>
+        <li><span>DKIM</span><p>A live key published — or a revoked wildcard that only looks like one?</p></li>
+        <li><span>DMARC</span><p>Monitor-only <code>p=none</code>, or actually enforcing?</p></li>
+        <li><span>Transport</span><p>MTA-STS and TLS reporting for the gaps left over.</p></li>
+      </ul>
+      <div class="offer-actions">
+        <a class="button button-primary" href="/audit" data-track="audit_open_section">Run the free audit
+          <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+        </a>
+        <span class="offer-note">Public DNS only · no account · nothing stored</span>
+      </div>
+    </div>
+
+    <aside class="offer-panel" aria-label="Sample audit result">
+      <div class="offer-panel-head">
+        <span class="offer-chip">SAMPLE REPORT</span>
+        <span class="offer-report-id">AUDIT 7C3F19AB</span>
+      </div>
+      <div class="offer-grade">
+        <span class="offer-grade-letter">D</span>
+        <div>
+          <p class="offer-grade-score">52 / 100</p>
+          <p class="offer-grade-verdict">Weak — this domain is easy to impersonate.</p>
+        </div>
+      </div>
+      <ul class="offer-findings">
+        <li class="is-critical"><span>critical</span>No DMARC record published</li>
+        <li class="is-critical"><span>critical</span>SPF ends in +all</li>
+        <li class="is-warning"><span>warning</span>No DKIM key on common selectors</li>
+        <li class="is-pass"><span>pass</span>Mail exchangers healthy</li>
+      </ul>
+      <p class="offer-panel-foot">Every finding ships with the exact record to publish.</p>
+    </aside>
+  </section>
+
   <section class="scanners" id="scanners">
     <div class="section-head">
-      <p class="kicker">02 / THE TOOLKIT</p>
+      <p class="kicker">03 / THE TOOLKIT</p>
       <h2>Three scanners, one timeline</h2>
       <p>Every module writes to the same SQLite history, so an investigation can move from a link to a file to a message without losing context.</p>
     </div>
@@ -180,7 +231,7 @@
 
   <section class="how" id="how">
     <div class="section-head">
-      <p class="kicker">03 / PIPELINE</p>
+      <p class="kicker">04 / PIPELINE</p>
       <h2>How a scan actually runs</h2>
     </div>
     <ol class="steps">
@@ -189,6 +240,94 @@
       <li><span>03</span><div><h3>Score and record</h3><p>The model returns a class and a phishing probability, written to the scan database with a timestamp.</p></div></li>
       <li><span>04</span><div><h3>Review in the console</h3><p>The dashboard aggregates URL, file, and email events, with CSV export for reporting.</p></div></li>
     </ol>
+  </section>
+
+  <section class="pricing" id="pricing">
+    <div class="section-head">
+      <p class="kicker">05 / PRICING</p>
+      <h2>Free to check. Paid to fix.</h2>
+      <p>The report is free because it sells itself. You pay only when you want the findings closed, verified and explained.</p>
+    </div>
+    <div class="price-grid">
+      <article class="price-card">
+        <p class="price-name">Self-serve audit</p>
+        <p class="price-amount">₹0</p>
+        <p class="price-terms">Instant, unlimited re-runs</p>
+        <ul>
+          <li>SPF, DKIM, DMARC, MTA-STS, TLS-RPT</li>
+          <li>Letter grade with prioritised findings</li>
+          <li>Copy-paste DNS records</li>
+          <li>Printable report</li>
+        </ul>
+        <a class="button button-ghost" href="/audit" data-track="pricing_free">Run it now</a>
+      </article>
+
+      <article class="price-card is-featured">
+        <span class="price-flag">Most popular</span>
+        <p class="price-name">Reviewed audit</p>
+        <p class="price-amount">₹4,999<span> one-time</span></p>
+        <p class="price-terms">Delivered in 2 business days</p>
+        <ul>
+          <li>Everything in the self-serve report</li>
+          <li>Checked by a human, false positives removed</li>
+          <li>Per-provider steps: Google, Microsoft, Zoho</li>
+          <li>Before / after re-test with evidence</li>
+          <li>30-minute walkthrough call</li>
+        </ul>
+        <div class="price-actions" data-contact-block>
+          <a class="button button-primary" href="/audit" data-contact-email data-track="pricing_reviewed_email">Book the audit</a>
+          <a class="button button-ghost" href="/audit" data-contact-whatsapp data-track="pricing_reviewed_whatsapp">WhatsApp</a>
+        </div>
+      </article>
+
+      <article class="price-card">
+        <p class="price-name">Care plan</p>
+        <p class="price-amount">₹2,999<span>/month</span></p>
+        <p class="price-terms">Cancel any time</p>
+        <ul>
+          <li>Monthly re-audit of your domain</li>
+          <li>DMARC report review, in plain English</li>
+          <li>Alert when a DNS record drifts</li>
+          <li>Priority email during business hours</li>
+        </ul>
+        <div class="price-actions" data-contact-block>
+          <a class="button button-ghost" href="/audit" data-contact-email data-track="pricing_care_email">Start the plan</a>
+        </div>
+      </article>
+    </div>
+    <p class="pricing-note">
+      Prices in INR. Paid by UPI or bank transfer, invoice provided. No card stored, no
+      subscription trap — the care plan stops when you say so.
+    </p>
+  </section>
+
+  <section class="faq" id="faq">
+    <div class="section-head">
+      <p class="kicker">06 / QUESTIONS</p>
+      <h2>Before you buy</h2>
+    </div>
+    <div class="faq-grid">
+      <details>
+        <summary>Do you need access to our mail server?</summary>
+        <p>No. Everything is read from public DNS, exactly as an attacker would see it. Nothing is installed, no credentials are requested, and no mailboxes are touched.</p>
+      </details>
+      <details>
+        <summary>We already use Google Workspace or Microsoft 365. Does this apply to us?</summary>
+        <p>Yes — that is precisely where the gap hides. Those platforms send authenticated mail, but until your domain publishes a DMARC policy an attacker can still send unauthenticated mail that looks like yours.</p>
+      </details>
+      <details>
+        <summary>What is actually different in the paid audit?</summary>
+        <p>The automated report tells you what is wrong. The reviewed audit tells you which changes are safe for your exact setup, gives the records per provider, re-tests afterwards, and answers questions on a call.</p>
+      </details>
+      <details>
+        <summary>Is this legal, and is it safe to run on our own domain?</summary>
+        <p>Auditing your own domain is normal DNS hygiene. We only ever audit domains you are authorised to change, and we never test third-party systems.</p>
+      </details>
+      <details>
+        <summary>What do you store?</summary>
+        <p>The public audit stores nothing — it renders and forgets. A reviewed engagement keeps only the report and the DNS evidence, shared privately and deleted on request.</p>
+      </details>
+    </div>
   </section>
 
   <section class="limits">
@@ -217,6 +356,8 @@
     <p class="footer-note">One site end to end: this landing page, the console and the scanners are served from the same address.</p>
   </div>
   <div class="footer-links">
+    <a href="/audit" data-track="footer_audit">Free audit</a>
+    <a href="#pricing">Pricing</a>
     <a data-app-link data-app-path="/dashboard" href="#scan" rel="noopener" title="Opens the hosted GuardKnight console">Console</a>
     <a data-app-link data-app-path="/api" href="#scan" rel="noopener" title="Opens the JSON API documentation">API docs</a>
     <a href="#how">How it works</a>

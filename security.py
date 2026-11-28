@@ -19,7 +19,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 
-from flask import Flask, jsonify, redirect, request, session, url_for
+from flask import Flask, current_app, jsonify, redirect, request, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from runtime_config import RuntimeSettings
@@ -30,23 +30,48 @@ PRIVATE_PREFIXES = PROTECTED_PREFIXES + ("/email/", "/files/", "/urls/")
 ACCESS_SESSION_KEY = "phishguard_access_granted"
 UNLOCK_ENDPOINT = "unlock"
 
-CONTENT_SECURITY_POLICY = "; ".join(
-    (
-        "default-src 'self'",
-        "base-uri 'self'",
-        "object-src 'none'",
-        "script-src 'self'",
-        "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data:",
-        "font-src 'self'",
-        "connect-src 'self'",
-        "form-action 'self'",
-        "frame-ancestors 'none'",
-    )
+ANALYTICS_SCRIPT_SOURCES = ("https://www.googletagmanager.com",)
+ANALYTICS_CONNECT_SOURCES = (
+    "https://www.google-analytics.com",
+    "https://*.google-analytics.com",
+    "https://*.analytics.google.com",
+    "https://www.googletagmanager.com",
+)
+ANALYTICS_IMG_SOURCES = (
+    "https://www.google-analytics.com",
+    "https://*.google-analytics.com",
 )
 
+
+def content_security_policy(analytics: bool = False) -> str:
+    """CSP for every page; GA hosts are only allowed when analytics is on."""
+
+    script = ["'self'", *ANALYTICS_SCRIPT_SOURCES] if analytics else ["'self'"]
+    connect = ["'self'", *ANALYTICS_CONNECT_SOURCES] if analytics else ["'self'"]
+    images = (
+        ["'self'", "data:", *ANALYTICS_IMG_SOURCES]
+        if analytics
+        else ["'self'", "data:"]
+    )
+    return "; ".join(
+        (
+            "default-src 'self'",
+            "base-uri 'self'",
+            "object-src 'none'",
+            f"script-src {' '.join(script)}",
+            "style-src 'self' 'unsafe-inline'",
+            f"img-src {' '.join(images)}",
+            "font-src 'self'",
+            f"connect-src {' '.join(connect)}",
+            "form-action 'self'",
+            "frame-ancestors 'none'",
+        )
+    )
+
+
+CONTENT_SECURITY_POLICY = content_security_policy(False)
+
 SECURITY_HEADERS = {
-    "Content-Security-Policy": CONTENT_SECURITY_POLICY,
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer",
@@ -201,6 +226,11 @@ def _enforce_access():
 def _add_security_headers(response):
     for header, value in SECURITY_HEADERS.items():
         response.headers.setdefault(header, value)
+
+    analytics = bool(current_app.config.get("GA_MEASUREMENT_ID"))
+    response.headers.setdefault(
+        "Content-Security-Policy", content_security_policy(analytics)
+    )
 
     if request.is_secure:
         response.headers.setdefault(

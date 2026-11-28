@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}Email authentication audit · GuardKnight{% endblock %}
+
+{% block page_head %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='audit.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="audit-page">
+    <section class="audit-hero">
+        <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>PUBLIC AUDIT · NO ACCOUNT NEEDED</p>
+        <h1>Can someone send email <em>as your domain</em>?</h1>
+        <p class="audit-lede">
+            This checks the public DNS records that decide it: SPF, DKIM, DMARC, MTA-STS and
+            TLS reporting. Nothing is sent, nothing is stored, and the report is yours to keep or
+            hand to a client.
+        </p>
+
+        <form class="audit-form" method="get" action="{{ url_for('audit') }}">
+            <div class="audit-fields">
+                <div class="audit-field">
+                    <label for="audit-domain">DOMAIN</label>
+                    <input id="audit-domain" name="domain" type="text" inputmode="url"
+                           autocomplete="off" spellcheck="false" required
+                           value="{{ query or '' }}" placeholder="yourcompany.com">
+                </div>
+                <div class="audit-field audit-field-narrow">
+                    <label for="audit-selector">DKIM SELECTOR <span>optional</span></label>
+                    <input id="audit-selector" name="selector" type="text" autocomplete="off"
+                           spellcheck="false" value="{{ selector or '' }}" placeholder="google">
+                </div>
+                <button class="button button-primary audit-submit" type="submit">
+                    Run audit
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                         stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="audit-samples">
+                <span>TRY</span>
+                <a href="{{ url_for('audit', domain='google.com') }}">google.com</a>
+                <a href="{{ url_for('audit', domain='github.com') }}">github.com</a>
+                <a href="{{ url_for('audit', domain='example.org') }}">example.org</a>
+            </div>
+        </form>
+
+        {% if error %}
+        <p class="audit-error" role="alert">{{ error }}</p>
+        {% endif %}
+    </section>
+
+    {% if report %}
+    <section class="audit-report" id="report">
+        <header class="audit-report-head">
+            <div class="audit-grade audit-grade-{{ report.grade|lower }}" aria-label="Grade {{ report.grade }}, {{ report.score }} out of 100">
+                <span class="audit-grade-letter">{{ report.grade }}</span>
+                <span class="audit-grade-score">{{ report.score }}<small>/100</small></span>
+            </div>
+
+            <div class="audit-headline">
+                <p class="audit-kicker">AUDIT {{ report.report_id }} · {{ report.checked_at }}</p>
+                <h2>{{ report.domain }}</h2>
+                <p class="audit-verdict">{{ report.verdict }}</p>
+                <ul class="audit-counts">
+                    <li class="is-critical"><strong>{{ report.counts.critical }}</strong> critical</li>
+                    <li class="is-warning"><strong>{{ report.counts.warning }}</strong> warning</li>
+                    <li class="is-info"><strong>{{ report.counts.info }}</strong> advisory</li>
+                    <li class="is-pass"><strong>{{ report.counts.pass }}</strong> passing</li>
+                </ul>
+            </div>
+
+            <div class="audit-head-actions">
+                <button class="audit-btn" type="button" data-print>Export PDF</button>
+                <button class="audit-btn" type="button" data-copy-value="{{ share_url }}">Copy report link</button>
+            </div>
+        </header>
+
+        <div class="audit-grid">
+            <article class="audit-card">
+                <p class="audit-card-label">SPF</p>
+                {% if report.spf_record %}
+                <p class="audit-card-state is-ok">Published</p>
+                <pre class="audit-record-value">{{ report.spf_record }}</pre>
+                {% else %}
+                <p class="audit-card-state is-bad">Not published</p>
+                <p class="audit-card-note">Any host may claim to send mail for {{ report.domain }}.</p>
+                {% endif %}
+            </article>
+
+            <article class="audit-card">
+                <p class="audit-card-label">DMARC</p>
+                {% if report.dmarc_record %}
+                <p class="audit-card-state {% if report.dmarc_policy == 'reject' %}is-ok{% elif report.dmarc_policy == 'none' %}is-warn{% else %}is-mid{% endif %}">
+                    p={{ report.dmarc_policy or 'missing' }}
+                </p>
+                <pre class="audit-record-value">{{ report.dmarc_record }}</pre>
+                {% else %}
+                <p class="audit-card-state is-bad">Not published</p>
+                <p class="audit-card-note">No policy telling receivers what to do with spoofed mail.</p>
+                {% endif %}
+            </article>
+
+            <article class="audit-card">
+                <p class="audit-card-label">DKIM</p>
+                {% if report.selectors %}
+                <p class="audit-card-state is-ok">{{ report.selectors|length }} key(s) found</p>
+                <p class="audit-selectors">
+                    {% for name in report.selectors %}<code>{{ name }}</code>{% endfor %}
+                </p>
+                {% else %}
+                <p class="audit-card-state is-warn">Not detected</p>
+                <p class="audit-card-note">
+                    {% if report.selector_checks|length %}Checked {{ report.selector_checks|length }} selector(s).
+                    {% endif %}A custom selector may still exist.
+                </p>
+                {% endif %}
+            </article>
+
+            <article class="audit-card">
+                <p class="audit-card-label">Transport</p>
+                <p class="audit-card-state {% if report.mta_sts and report.tls_rpt %}is-ok{% elif report.mta_sts or report.tls_rpt %}is-mid{% else %}is-warn{% endif %}">
+                    {{ 'MTA-STS ✓' if report.mta_sts else 'MTA-STS ✗' }} · {{ 'TLS-RPT ✓' if report.tls_rpt else 'TLS-RPT ✗' }}
+                </p>
+                <p class="audit-card-note">Optional hardening for inbound delivery.</p>
+            </article>
+        </div>
+
+        <h3 class="audit-section-title">Findings</h3>
+        <ol class="audit-findings">
+            {% for finding in report.findings %}
+            <li class="audit-finding is-{{ finding.severity }}">
+                <span class="audit-sev">{{ finding.severity }}</span>
+                <div class="audit-finding-body">
+                    <h4>{{ finding.title }}</h4>
+                    <p>{{ finding.detail }}</p>
+                    {% if finding.fix %}
+                    <p class="audit-fix"><strong>Fix:</strong> {{ finding.fix }}</p>
+                    {% endif %}
+                    {% if finding.record %}
+                    <div class="audit-record">
+                        <code>{{ finding.record }}</code>
+                        <button class="audit-copy" type="button" data-copy-value="{{ finding.record }}">Copy</button>
+                    </div>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+
+        <h3 class="audit-section-title">DNS inventory</h3>
+        <div class="audit-dns">
+            <dl>
+                <div><dt>Mail exchangers</dt><dd>{{ report.dns.mx|join(', ') if report.dns.mx else 'none' }}</dd></div>
+                <div><dt>A record</dt><dd>{{ report.dns.a|join(', ') if report.dns.a else 'none' }}</dd></div>
+                <div><dt>Nameservers</dt><dd>{{ report.dns.ns|join(', ') if report.dns.ns else 'none' }}</dd></div>
+                <div><dt>DMARC record at</dt><dd>_dmarc.{{ report.dns.dmarc_domain }}</dd></div>
+                {% if report.selector_checks %}
+                <div><dt>Selectors checked</dt><dd>{{ report.selector_checks|map(attribute='selector')|join(', ') }}</dd></div>
+                {% endif %}
+            </dl>
+        </div>
+
+        <aside class="audit-cta">
+            <div>
+                <p class="audit-kicker">NEXT STEP</p>
+                <h3>Want these findings closed for you?</h3>
+                <p>
+                    A reviewed audit ships with per-provider DNS instructions, a before/after
+                    re-test and a 30-minute walkthrough — the version a client can forward to
+                    their IT provider.
+                </p>
+            </div>
+            <div class="audit-cta-actions">
+                <a class="button button-primary" data-book-audit
+                   href="{{ contact_link or '#report' }}">Book a reviewed audit</a>
+                <button class="audit-btn" type="button" data-print>Download this report</button>
+            </div>
+        </aside>
+
+        <p class="audit-disclaimer">
+            Generated from public DNS at {{ report.checked_at }}. Results reflect what the resolver
+            could see at that moment and can change at any time. DKIM discovery only tries common
+            selectors unless you supply one. This is an advisory report, not a security guarantee.
+        </p>
+    </section>
+    {% else %}
+    <section class="audit-promise">
+        <article><h3>What gets checked</h3><p>SPF syntax and enforcement, DMARC policy and reporting, DKIM keys, MTA-STS and TLS-RPT.</p></article>
+        <article><h3>What you receive</h3><p>A letter grade, a prioritised findings list, and the exact DNS records to publish.</p></article>
+        <article><h3>What it costs</h3><p>Nothing. The reviewed version with implementation support is the paid service.</p></article>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+    <script src="{{ url_for('static', filename='audit.js') }}" defer></script>
+{% endblock %}

@@ -39,6 +39,7 @@ from email_security import (
     parse_email_upload,
 )
 from email_attachment_analysis import MAX_ATTACHMENT_BYTES
+from email_audit import audit_domain
 from file_analysis import (
     analyze_file,
     get_scanner_configuration,
@@ -95,6 +96,8 @@ app.config.update(
     ALLOWED_ORIGINS=SETTINGS.allowed_origins,
     RATE_LIMIT_ENABLED=SETTINGS.rate_limit_enabled,
     EXTERNAL_SUBMISSIONS_ENABLED=SETTINGS.external_submissions_enabled,
+    GA_MEASUREMENT_ID=SETTINGS.analytics_id,
+    AUDIT_CONTACT_LINK=SETTINGS.contact_link,
 )
 app.config["MAX_CONTENT_LENGTH"] = max(
     app.config["MAX_UPLOAD_BYTES"], MAX_EMAIL_REQUEST_BYTES
@@ -113,6 +116,7 @@ RATE_RULES = {
     "dashboard": RateRule(limit=600, window_seconds=300, scope="dashboard"),
     "public_api": RateRule(limit=60, window_seconds=300, scope="api"),
     "unlock": RateRule(limit=6, window_seconds=900, scope="unlock"),
+    "audit": RateRule(limit=30, window_seconds=900, scope="audit"),
 }
 
 file_scan_executor = ThreadPoolExecutor(
@@ -769,6 +773,62 @@ def _email_scan_record(scan_id):
         return conn.execute(
             "SELECT * FROM email_scans WHERE id = ?", (scan_id,)
         ).fetchone()
+
+
+@app.route("/audit")
+def audit():
+    """Public, self-serve email-authentication report.
+
+    This is the sales front door: it runs off public DNS only, needs no account
+    and no stored data, and renders a report the visitor can keep or hand on.
+    """
+
+    query = (request.args.get("domain") or "").strip()
+    selector = (request.args.get("selector") or "").strip().lower()
+    report = None
+    error = None
+
+    if query:
+        limited = _rate_limit_blocked(
+            "audit",
+            message="Too many audits from this address. Try again in a few minutes.",
+        )
+        if limited:
+            return limited
+        if selector and not selector.replace("-", "").replace("_", "").replace(
+            ".", ""
+        ).isalnum():
+            error = (
+                "The DKIM selector may only contain letters, digits, dots, dashes "
+                "and underscores."
+            )
+        else:
+            report = audit_domain(query, selector or None)
+            if report is None:
+                error = (
+                    "Enter a domain such as yourcompany.com — no scheme, path or "
+                    "email address."
+                )
+
+    share_url = (
+        url_for(
+            "audit",
+            domain=report["domain"],
+            selector=selector or None,
+            _external=True,
+        )
+        if report
+        else ""
+    )
+    return render_template(
+        "audit.html",
+        report=report,
+        error=error,
+        query=query,
+        selector=selector,
+        share_url=share_url,
+        contact_link=app.config.get("AUDIT_CONTACT_LINK", ""),
+    )
 
 
 @app.route("/email")
